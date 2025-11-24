@@ -1,0 +1,10 @@
+.env
+*.jpg
+*.png
+*.jpeg
+.vscode/
+__pycache__/
+note.txt
+
+!logo.png
+!logo1.png
