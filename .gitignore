@@ -8,3 +8,11 @@ note.txt
 
 !logo.png
 !logo1.png
+# secrets and keys
+*.pem
+.streamlit/secrets.toml
+
+# runtime / local artifacts
+*.bak.pkl
+.venv/
+.pytest_cache/
