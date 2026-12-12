@@ -1,0 +1,361 @@
+patient_id,age,gender,height_cm,weight_kg,blood_pressure_systolic,blood_pressure_diastolic,heart_rate,temperature_c,glucose_mg_dl,cholesterol_mg_dl,diagnosis
+Synthetic_0225,45,F,159.0,50.7,126,69,93,38.36,111,175,hilar enlargement
+Synthetic_0043,62,M,173.6,80.8,136,76,110,37.01,100,208,RPDA
+Synthetic_0286,40,M,180.2,78.0,124,77,65,36.6,82,162,normal hilar
+Synthetic_0303,48,M,156.1,56.8,117,76,64,36.73,99,186,normal size heart
+Synthetic_0057,67,F,176.3,75.2,120,84,103,37.03,93,209,RPDA
+Synthetic_0273,49,F,155.3,57.6,102,77,60,37.02,92,165,normal hilar
+Synthetic_0016,33,M,154.7,70.9,138,80,103,36.59,111,219,RPDA
+Synthetic_0058,61,F,160.8,61.1,123,76,89,36.5,83,217,RPDA
+Synthetic_0249,49,F,180.9,68.6,121,64,76,36.8,70,168,normal hilar
+Synthetic_0125,68,F,177.7,75.0,123,95,103,36.41,85,209,eRPDA
+Synthetic_0083,75,M,175.6,80.5,174,98,99,36.52,113,238,cardiomegaly
+Synthetic_0355,29,M,180.3,70.1,121,69,62,36.77,81,178,normal size heart
+Synthetic_0211,38,M,170.9,54.0,117,64,97,37.65,94,181,hilar enlargement
+Synthetic_0340,27,M,162.9,59.3,117,70,71,36.51,94,155,normal size heart
+Synthetic_0120,81,F,150.2,77.9,168,96,90,36.94,180,277,cardiomegaly
+Synthetic_0127,56,F,160.9,58.3,124,81,105,36.99,115,183,eRPDA
+Synthetic_0204,54,M,169.9,58.5,100,74,105,38.03,116,203,hilar enlargement
+Synthetic_0301,54,F,188.1,65.7,117,81,64,37.08,101,159,normal size heart
+Synthetic_0140,57,F,188.4,101.2,135,93,98,36.58,91,190,eRPDA
+Synthetic_0357,30,M,164.1,54.8,102,76,80,37.04,87,192,normal size heart
+Synthetic_0141,67,F,180.6,100.3,123,95,114,37.07,130,211,eRPDA
+Synthetic_0223,26,F,152.5,42.7,111,83,91,38.5,102,198,hilar enlargement
+Synthetic_0325,39,M,178.5,79.5,113,63,62,36.77,88,189,normal size heart
+Synthetic_0034,59,M,179.6,68.7,118,81,109,36.68,119,178,RPDA
+Synthetic_0298,45,F,174.4,71.6,120,64,77,36.47,100,173,normal hilar
+Synthetic_0221,23,M,187.2,74.6,109,64,107,39.06,88,199,hilar enlargement
+Synthetic_0148,71,M,181.1,89.1,135,84,111,36.78,122,200,eRPDA
+Synthetic_0326,27,M,174.5,56.6,123,73,66,36.43,103,155,normal size heart
+Synthetic_0026,39,F,151.5,58.6,124,76,106,36.97,119,179,RPDA
+Synthetic_0074,63,F,162.2,79.6,168,95,104,36.69,112,237,cardiomegaly
+Synthetic_0268,49,F,185.4,68.4,113,69,79,36.57,97,161,normal hilar
+Synthetic_0010,35,F,154.6,63.8,127,87,99,36.94,103,198,RPDA
+Synthetic_0348,40,M,186.4,82.2,101,75,70,36.89,88,199,normal size heart
+Synthetic_0149,46,F,155.3,56.1,122,85,120,36.51,128,196,eRPDA
+Synthetic_0114,56,F,177.9,88.9,153,97,97,36.69,112,200,cardiomegaly
+Synthetic_0040,40,F,159.5,69.8,136,90,87,36.45,99,196,RPDA
+Synthetic_0023,63,M,172.9,73.9,139,76,99,36.71,101,177,RPDA
+Synthetic_0352,27,M,163.6,61.7,105,75,62,37.02,94,188,normal size heart
+Synthetic_0095,58,F,176.2,110.8,147,92,110,36.92,159,257,cardiomegaly
+Synthetic_0091,55,M,175.2,85.3,154,89,93,37.05,102,262,cardiomegaly
+Synthetic_0181,44,M,165.8,60.9,110,79,90,38.7,100,193,hilar enlargement
+Synthetic_0031,59,F,157.2,64.2,116,74,92,36.94,92,179,RPDA
+Synthetic_0306,54,M,159.7,57.4,123,62,66,36.89,92,199,normal size heart
+Synthetic_0109,55,M,156.2,84.8,142,99,92,36.95,164,257,cardiomegaly
+Synthetic_0158,72,M,180.0,103.4,136,90,115,36.61,101,237,eRPDA
+Synthetic_0233,34,M,158.6,55.9,111,65,94,38.7,105,163,hilar enlargement
+Synthetic_0056,62,M,169.7,74.9,139,87,88,36.48,109,165,RPDA
+Synthetic_0006,43,F,164.8,67.1,119,79,88,36.73,93,173,RPDA
+Synthetic_0046,67,F,154.0,67.4,138,75,110,36.96,103,207,RPDA
+Synthetic_0343,54,M,157.6,60.5,111,75,75,36.43,72,155,normal size heart
+Synthetic_0287,50,F,160.5,57.4,100,81,62,36.85,88,186,normal hilar
+Synthetic_0238,53,M,159.6,49.8,105,66,97,38.13,109,164,hilar enlargement
+Synthetic_0210,48,M,156.5,53.1,111,80,101,37.56,103,178,hilar enlargement
+Synthetic_0079,56,M,183.5,104.2,142,86,111,36.44,168,207,cardiomegaly
+Synthetic_0334,55,F,160.8,62.9,110,76,68,36.75,71,170,normal size heart
+Synthetic_0284,49,F,151.3,50.8,103,62,83,36.52,84,181,normal hilar
+Synthetic_0004,55,M,180.3,76.6,140,79,108,36.94,111,171,RPDA
+Synthetic_0117,78,M,177.3,88.9,151,109,99,36.72,103,278,cardiomegaly
+Synthetic_0077,61,M,181.5,103.7,164,101,101,36.76,129,273,cardiomegaly
+Synthetic_0285,32,M,163.0,60.3,107,76,63,37.03,78,197,normal hilar
+Synthetic_0064,85,F,176.6,101.4,144,102,112,36.42,119,221,cardiomegaly
+Synthetic_0047,60,M,175.7,85.8,136,81,93,37.0,101,210,RPDA
+Synthetic_0212,58,M,166.2,62.6,130,66,87,38.54,120,203,hilar enlargement
+Synthetic_0078,77,F,185.5,121.1,163,104,101,36.96,119,228,cardiomegaly
+Synthetic_0073,76,M,155.9,75.6,182,97,89,36.49,109,286,cardiomegaly
+Synthetic_0085,80,F,165.7,73.6,141,96,99,36.51,138,227,cardiomegaly
+Synthetic_0359,36,M,157.9,55.4,120,72,63,36.98,83,165,normal size heart
+Synthetic_0200,33,F,163.8,52.7,102,67,89,38.66,119,173,hilar enlargement
+Synthetic_0335,21,M,160.3,55.9,119,67,75,36.69,89,174,normal size heart
+Synthetic_0094,84,M,181.3,113.9,145,98,107,36.71,152,250,cardiomegaly
+Synthetic_0199,59,F,163.2,53.7,111,72,92,38.39,107,172,hilar enlargement
+Synthetic_0198,34,F,166.3,55.4,119,69,109,38.99,109,173,hilar enlargement
+Synthetic_0290,41,F,172.4,64.8,115,69,70,36.92,98,166,normal hilar
+Synthetic_0337,29,F,171.1,57.4,107,72,67,37.05,79,197,normal size heart
+Synthetic_0232,59,F,164.8,54.3,125,69,98,38.68,100,178,hilar enlargement
+Synthetic_0076,61,F,172.9,94.6,172,99,105,36.86,149,228,cardiomegaly
+Synthetic_0195,39,F,166.1,53.1,102,74,108,37.77,113,198,hilar enlargement
+Synthetic_0319,55,F,188.8,72.0,118,78,64,36.6,85,170,normal size heart
+Synthetic_0017,62,M,181.2,89.2,134,75,87,37.03,83,167,RPDA
+Synthetic_0067,58,F,182.0,116.9,178,103,110,36.43,167,241,cardiomegaly
+Synthetic_0133,43,F,165.2,74.1,140,90,111,36.8,121,201,eRPDA
+Synthetic_0008,62,M,165.5,62.7,132,83,88,36.54,113,160,RPDA
+Synthetic_0193,48,M,185.5,80.9,123,62,86,38.49,84,174,hilar enlargement
+Synthetic_0153,63,F,163.7,80.2,121,90,114,36.55,121,184,eRPDA
+Synthetic_0324,29,M,179.9,62.6,120,79,83,36.82,75,185,normal size heart
+Synthetic_0315,30,F,181.5,74.5,124,81,78,36.71,71,197,normal size heart
+Synthetic_0174,55,M,172.1,80.0,141,91,115,37.09,86,240,eRPDA
+Synthetic_0159,54,M,164.7,79.7,147,86,99,36.76,118,221,eRPDA
+Synthetic_0110,68,F,169.1,102.7,171,91,110,37.03,121,271,cardiomegaly
+Synthetic_0296,48,F,174.0,74.7,112,72,67,36.73,97,167,normal hilar
+Synthetic_0061,69,F,175.5,83.8,141,102,101,36.72,100,265,cardiomegaly
+Synthetic_0115,60,M,154.5,82.6,145,98,93,36.63,139,237,cardiomegaly
+Synthetic_0259,27,F,167.6,68.0,124,76,61,36.92,98,181,normal hilar
+Synthetic_0111,64,M,157.4,78.3,159,101,94,36.76,177,285,cardiomegaly
+Synthetic_0219,28,F,171.7,68.7,113,78,104,38.23,99,202,hilar enlargement
+Synthetic_0230,56,F,169.0,49.8,125,78,101,38.75,117,176,hilar enlargement
+Synthetic_0018,48,F,158.1,57.6,130,81,89,37.0,80,206,RPDA
+Synthetic_0146,46,M,166.5,73.5,127,93,117,37.0,111,232,eRPDA
+Synthetic_0025,59,F,161.2,69.1,139,86,93,37.04,84,219,RPDA
+Synthetic_0102,81,M,162.0,83.7,158,87,93,37.02,170,217,cardiomegaly
+Synthetic_0317,26,F,163.0,57.4,107,70,60,36.44,74,186,normal size heart
+Synthetic_0186,53,F,178.4,54.7,101,84,100,38.28,105,165,hilar enlargement
+Synthetic_0209,49,F,161.4,49.8,102,60,109,38.24,101,176,hilar enlargement
+Synthetic_0138,52,M,188.2,86.5,123,84,118,37.02,100,189,eRPDA
+Synthetic_0156,51,M,179.0,85.3,140,88,113,36.73,113,237,eRPDA
+Synthetic_0226,27,M,162.8,57.2,120,64,96,37.87,111,194,hilar enlargement
+Synthetic_0356,37,F,173.9,73.6,124,78,61,36.67,70,159,normal size heart
+Synthetic_0255,31,M,161.0,52.2,100,80,72,36.56,84,170,normal hilar
+Synthetic_0176,55,F,152.1,66.4,130,81,119,36.98,126,228,eRPDA
+Synthetic_0266,48,M,172.5,64.7,101,69,68,37.01,96,151,normal hilar
+Synthetic_0168,66,M,180.6,96.6,134,88,109,36.57,112,215,eRPDA
+Synthetic_0194,25,M,184.1,75.5,125,77,98,39.09,98,152,hilar enlargement
+Synthetic_0020,47,M,151.7,57.4,123,83,88,36.47,87,195,RPDA
+Synthetic_0282,40,M,169.3,70.2,112,72,71,37.07,87,172,normal hilar
+Synthetic_0080,63,F,163.4,74.0,154,86,108,36.41,135,275,cardiomegaly
+Synthetic_0164,65,F,188.1,99.4,127,81,114,36.62,118,239,eRPDA
+Synthetic_0019,42,F,178.8,77.7,118,82,87,36.46,106,206,RPDA
+Synthetic_0302,42,M,153.1,56.3,115,80,75,36.69,92,178,normal size heart
+Synthetic_0105,65,M,186.6,107.8,144,94,87,36.54,105,250,cardiomegaly
+Synthetic_0279,37,M,167.9,59.6,124,64,68,36.92,85,188,normal hilar
+Synthetic_0119,76,F,151.3,62.0,161,91,87,36.81,146,262,cardiomegaly
+Synthetic_0032,69,F,170.0,62.0,115,73,90,36.49,80,201,RPDA
+Synthetic_0037,47,M,187.3,98.4,131,86,107,36.48,80,177,RPDA
+Synthetic_0154,73,F,167.5,79.7,120,86,125,36.6,125,174,eRPDA
+Synthetic_0239,27,M,180.1,62.2,111,63,85,37.98,97,202,hilar enlargement
+Synthetic_0313,25,M,171.2,65.5,115,71,78,36.69,82,186,normal size heart
+Synthetic_0336,52,M,160.3,63.7,119,70,84,36.99,75,157,normal size heart
+Synthetic_0251,29,M,179.9,67.7,104,64,74,36.74,84,187,normal hilar
+Synthetic_0228,40,M,167.5,67.2,115,73,97,38.17,119,154,hilar enlargement
+Synthetic_0060,49,M,165.1,81.4,133,87,109,36.48,91,211,RPDA
+Synthetic_0112,68,F,151.4,81.6,144,92,86,36.57,146,205,cardiomegaly
+Synthetic_0345,57,M,155.5,49.7,121,71,71,36.44,80,173,normal size heart
+Synthetic_0007,36,F,176.8,76.2,131,84,87,36.98,92,186,RPDA
+Synthetic_0262,27,M,181.8,81.8,118,77,82,37.09,83,167,normal hilar
+Synthetic_0338,24,M,172.6,69.0,101,67,74,36.97,70,153,normal size heart
+Synthetic_0011,62,M,172.1,75.8,130,70,94,36.55,97,176,RPDA
+Synthetic_0166,55,M,187.4,107.3,129,92,111,36.74,105,214,eRPDA
+Synthetic_0104,67,M,155.5,76.7,185,107,106,36.82,104,235,cardiomegaly
+Synthetic_0082,84,M,189.8,121.5,154,105,106,36.89,160,235,cardiomegaly
+Synthetic_0178,45,M,185.2,78.7,124,81,111,36.45,108,173,eRPDA
+Synthetic_0240,35,M,159.4,56.8,128,69,97,38.53,80,202,hilar enlargement
+Synthetic_0183,21,F,157.1,45.0,101,70,103,37.72,120,210,hilar enlargement
+Synthetic_0184,46,M,167.9,55.7,127,84,110,38.9,98,161,hilar enlargement
+Synthetic_0243,48,M,183.5,64.6,104,77,61,37.1,99,183,normal hilar
+Synthetic_0196,60,M,169.9,59.1,130,84,94,38.14,112,185,hilar enlargement
+Synthetic_0093,82,M,189.3,115.4,185,104,105,36.9,173,225,cardiomegaly
+Synthetic_0070,56,M,174.7,80.6,180,96,106,36.52,130,208,cardiomegaly
+Synthetic_0241,37,F,190.0,81.1,120,79,72,36.72,97,188,normal hilar
+Synthetic_0097,57,F,189.1,107.7,169,87,91,36.96,144,224,cardiomegaly
+Synthetic_0144,66,F,161.8,67.3,132,77,118,36.94,86,184,eRPDA
+Synthetic_0275,36,M,181.9,66.8,118,65,79,36.63,99,197,normal hilar
+Synthetic_0098,83,M,182.9,88.2,157,109,86,36.48,175,261,cardiomegaly
+Synthetic_0197,28,M,155.1,46.3,130,62,105,38.44,115,185,hilar enlargement
+Synthetic_0069,55,M,179.4,89.9,144,103,101,36.83,179,246,cardiomegaly
+Synthetic_0024,30,F,183.1,97.0,118,76,99,36.48,107,201,RPDA
+Synthetic_0038,64,M,181.9,73.9,128,86,100,37.01,110,196,RPDA
+Synthetic_0145,48,F,187.7,81.7,142,77,106,36.99,97,213,eRPDA
+Synthetic_0123,66,M,153.1,52.3,131,75,116,36.91,92,230,eRPDA
+Synthetic_0068,61,F,155.0,74.6,174,99,104,37.0,136,214,cardiomegaly
+Synthetic_0339,22,F,170.5,58.7,109,62,69,37.03,102,162,normal size heart
+Synthetic_0342,24,M,187.2,86.4,107,67,68,36.72,95,170,normal size heart
+Synthetic_0288,54,M,187.3,69.6,113,74,80,36.61,102,171,normal hilar
+Synthetic_0169,56,F,161.6,64.2,131,83,103,36.97,95,190,eRPDA
+Synthetic_0126,75,F,173.4,70.0,147,76,122,36.78,92,214,eRPDA
+Synthetic_0147,65,M,163.6,73.1,130,80,104,37.06,92,175,eRPDA
+Synthetic_0297,24,M,159.0,47.5,112,75,68,36.71,70,177,normal hilar
+Synthetic_0087,63,M,169.7,77.3,178,106,111,36.85,151,237,cardiomegaly
+Synthetic_0304,40,M,162.5,65.5,118,60,69,36.52,83,160,normal size heart
+Synthetic_0177,48,F,166.7,70.0,142,91,100,37.03,107,188,eRPDA
+Synthetic_0305,40,F,168.6,70.0,102,64,83,36.66,100,159,normal size heart
+Synthetic_0173,48,F,160.8,79.8,134,77,117,36.52,123,181,eRPDA
+Synthetic_0318,57,M,160.6,56.2,102,72,70,37.05,95,175,normal size heart
+Synthetic_0256,53,M,166.0,51.6,104,77,75,36.95,75,160,normal hilar
+Synthetic_0257,29,F,186.7,83.8,101,65,73,37.01,71,177,normal hilar
+Synthetic_0182,39,F,164.7,50.3,106,76,104,37.69,111,155,hilar enlargement
+Synthetic_0254,27,M,168.6,57.9,119,64,82,36.96,92,163,normal hilar
+Synthetic_0130,55,M,170.6,64.4,144,82,111,36.69,128,176,eRPDA
+Synthetic_0039,67,M,166.5,65.8,117,83,110,36.72,115,192,RPDA
+Synthetic_0012,46,F,184.1,75.7,116,87,92,36.61,97,200,RPDA
+Synthetic_0235,49,F,171.2,67.9,105,78,106,38.07,87,198,hilar enlargement
+Synthetic_0341,32,F,190.0,77.5,106,70,79,36.46,102,194,normal size heart
+Synthetic_0113,79,M,168.2,88.2,142,86,111,36.67,109,270,cardiomegaly
+Synthetic_0180,46,M,155.9,74.4,145,86,111,36.97,86,176,eRPDA
+Synthetic_0234,56,M,160.9,46.0,129,80,89,37.82,96,167,hilar enlargement
+Synthetic_0224,28,F,182.0,70.7,126,76,109,38.06,84,155,hilar enlargement
+Synthetic_0118,77,M,156.0,64.4,146,85,113,36.41,175,217,cardiomegaly
+Synthetic_0333,46,M,166.6,52.1,111,65,84,36.7,83,152,normal size heart
+Synthetic_0347,59,F,163.8,59.0,100,68,67,37.08,90,164,normal size heart
+Synthetic_0272,26,M,158.5,47.9,103,68,61,37.09,73,153,normal hilar
+Synthetic_0327,52,M,159.6,51.7,108,66,66,36.67,76,170,normal size heart
+Synthetic_0165,59,M,166.0,79.5,136,83,116,36.83,125,195,eRPDA
+Synthetic_0263,22,F,175.5,66.5,105,62,74,37.01,84,154,normal hilar
+Synthetic_0246,57,M,166.1,66.0,117,74,64,36.52,77,190,normal hilar
+Synthetic_0155,55,M,168.3,66.0,144,88,110,37.05,103,215,eRPDA
+Synthetic_0248,31,M,188.6,71.9,110,81,70,36.58,97,188,normal hilar
+Synthetic_0003,48,M,182.9,81.7,117,81,108,36.98,82,176,RPDA
+Synthetic_0116,68,F,181.2,113.0,151,90,94,36.57,174,243,cardiomegaly
+Synthetic_0267,54,M,165.9,67.8,108,76,73,37.01,79,161,normal hilar
+Synthetic_0203,58,F,150.2,39.0,128,74,87,38.69,81,159,hilar enlargement
+Synthetic_0250,59,F,151.5,45.6,112,76,80,36.46,74,169,normal hilar
+Synthetic_0121,60,M,160.2,80.0,150,87,123,36.65,130,222,eRPDA
+Synthetic_0278,44,M,174.9,59.3,117,73,76,36.88,91,153,normal hilar
+Synthetic_0245,44,M,163.8,59.3,105,63,65,36.44,76,181,normal hilar
+Synthetic_0311,37,M,170.9,59.3,117,73,67,36.86,83,187,normal size heart
+Synthetic_0128,40,F,173.8,73.5,147,92,102,36.83,93,209,eRPDA
+Synthetic_0075,73,M,158.7,80.3,182,85,94,36.73,133,213,cardiomegaly
+Synthetic_0292,50,F,172.2,55.2,107,62,64,36.86,101,163,normal hilar
+Synthetic_0030,60,F,160.5,75.7,121,70,88,36.98,116,169,RPDA
+Synthetic_0084,80,M,189.6,113.4,178,105,115,36.5,140,240,cardiomegaly
+Synthetic_0299,27,M,174.1,60.9,121,64,74,36.69,85,154,normal hilar
+Synthetic_0108,71,F,179.7,103.0,170,85,94,36.57,124,229,cardiomegaly
+Synthetic_0291,37,M,163.2,51.5,113,78,84,36.56,85,155,normal hilar
+Synthetic_0220,35,M,164.5,53.4,102,78,87,38.75,109,177,hilar enlargement
+Synthetic_0134,43,F,186.2,106.2,144,85,98,36.54,104,222,eRPDA
+Synthetic_0185,58,M,158.8,54.5,107,79,85,38.38,103,173,hilar enlargement
+Synthetic_0310,26,F,177.5,59.3,107,70,63,36.71,94,170,normal size heart
+Synthetic_0045,67,F,152.0,54.8,138,72,87,36.44,114,184,RPDA
+Synthetic_0332,21,F,180.8,77.5,115,71,81,36.47,96,163,normal size heart
+Synthetic_0066,55,F,152.1,74.1,176,110,92,36.99,119,205,cardiomegaly
+Synthetic_0269,37,F,151.1,56.5,102,73,69,36.77,96,155,normal hilar
+Synthetic_0086,60,F,186.3,91.8,150,90,94,36.74,180,253,cardiomegaly
+Synthetic_0187,24,F,166.7,62.0,110,74,89,37.93,95,158,hilar enlargement
+Synthetic_0071,73,M,157.3,88.6,164,105,92,36.8,151,240,cardiomegaly
+Synthetic_0160,72,M,166.8,79.2,130,89,107,36.71,96,178,eRPDA
+Synthetic_0013,70,F,172.3,82.6,125,78,95,36.52,113,180,RPDA
+Synthetic_0036,52,F,175.4,64.8,118,85,95,37.08,86,196,RPDA
+Synthetic_0029,30,F,170.8,67.5,123,83,95,36.47,95,204,RPDA
+Synthetic_0171,44,M,181.0,75.8,133,95,103,36.51,93,171,eRPDA
+Synthetic_0143,42,M,171.7,69.7,134,78,98,36.81,124,207,eRPDA
+Synthetic_0151,74,M,174.3,81.0,136,86,115,37.09,93,180,eRPDA
+Synthetic_0229,49,F,173.7,56.1,118,61,100,38.25,120,180,hilar enlargement
+Synthetic_0222,28,F,170.6,68.6,130,61,91,37.58,94,159,hilar enlargement
+Synthetic_0132,47,M,184.4,105.8,126,82,109,36.91,114,232,eRPDA
+Synthetic_0289,56,F,189.4,89.4,114,77,84,36.62,79,181,normal hilar
+Synthetic_0052,38,F,177.8,90.4,118,90,100,36.47,105,204,RPDA
+Synthetic_0295,33,F,157.1,60.2,117,63,82,36.86,77,157,normal hilar
+Synthetic_0096,65,F,155.0,63.4,175,110,100,37.09,169,242,cardiomegaly
+Synthetic_0276,47,F,184.3,64.5,119,64,67,36.55,85,184,normal hilar
+Synthetic_0179,70,F,150.0,59.3,123,75,105,36.98,115,194,eRPDA
+Synthetic_0205,22,M,164.9,57.0,120,64,96,38.29,111,163,hilar enlargement
+Synthetic_0124,65,M,179.5,81.1,147,78,113,36.49,120,180,eRPDA
+Synthetic_0042,41,F,156.1,51.6,115,84,86,36.52,114,163,RPDA
+Synthetic_0090,81,F,163.6,83.0,164,98,88,36.68,180,283,cardiomegaly
+Synthetic_0281,58,F,187.1,76.0,116,73,84,36.45,95,170,normal hilar
+Synthetic_0207,35,F,165.0,48.2,115,72,91,39.07,103,194,hilar enlargement
+Synthetic_0137,53,M,157.9,64.2,143,77,105,36.88,92,173,eRPDA
+Synthetic_0027,55,F,188.1,81.1,138,75,110,36.52,118,192,RPDA
+Synthetic_0353,27,F,158.0,50.9,104,75,74,36.62,91,180,normal size heart
+Synthetic_0142,42,M,155.5,60.6,137,83,98,36.99,119,213,eRPDA
+Synthetic_0247,50,M,160.6,63.0,107,74,84,36.56,98,198,normal hilar
+Synthetic_0300,27,M,183.0,82.1,105,73,83,36.41,80,196,normal hilar
+Synthetic_0005,52,M,168.7,58.1,134,84,108,37.08,110,185,RPDA
+Synthetic_0001,47,F,181.0,79.9,117,84,90,37.08,83,204,RPDA
+Synthetic_0323,37,M,158.6,61.2,118,60,74,36.49,87,197,normal size heart
+Synthetic_0308,50,M,161.4,53.9,121,76,73,36.99,71,172,normal size heart
+Synthetic_0328,35,M,163.6,55.2,102,73,60,36.54,80,187,normal size heart
+Synthetic_0101,73,F,166.1,96.4,151,91,97,36.64,169,270,cardiomegaly
+Synthetic_0227,51,M,156.8,57.9,125,62,100,38.33,100,151,hilar enlargement
+Synthetic_0344,46,M,163.6,60.9,102,77,83,36.92,84,193,normal size heart
+Synthetic_0214,59,F,151.6,50.4,109,73,108,37.57,92,207,hilar enlargement
+Synthetic_0172,55,M,174.8,95.7,150,88,97,36.5,112,226,eRPDA
+Synthetic_0099,55,F,178.5,107.5,174,104,97,36.43,164,282,cardiomegaly
+Synthetic_0216,57,F,172.7,59.0,113,85,86,39.05,91,168,hilar enlargement
+Synthetic_0062,80,M,161.8,80.1,160,85,94,37.04,159,271,cardiomegaly
+Synthetic_0048,48,M,165.4,72.2,121,71,88,36.73,86,185,RPDA
+Synthetic_0033,68,F,154.9,60.1,134,82,95,36.96,88,161,RPDA
+Synthetic_0201,51,F,158.6,52.7,116,66,98,38.98,113,161,hilar enlargement
+Synthetic_0321,48,F,165.7,54.3,111,63,72,36.58,93,175,normal size heart
+Synthetic_0028,31,M,167.4,83.9,138,71,104,37.02,89,214,RPDA
+Synthetic_0283,25,M,157.2,49.2,114,60,76,36.94,85,176,normal hilar
+Synthetic_0231,51,F,175.5,70.8,109,69,96,38.57,107,206,hilar enlargement
+Synthetic_0261,51,M,181.5,80.5,119,76,67,36.77,93,189,normal hilar
+Synthetic_0163,50,F,155.5,60.1,148,94,117,36.78,94,208,eRPDA
+Synthetic_0322,34,M,164.0,62.3,111,74,69,37.0,71,178,normal size heart
+Synthetic_0139,57,F,158.1,59.6,121,84,109,36.43,96,170,eRPDA
+Synthetic_0063,56,F,154.4,85.8,171,92,109,36.47,167,260,cardiomegaly
+Synthetic_0136,51,M,174.3,84.5,132,75,113,37.05,108,203,eRPDA
+Synthetic_0129,59,F,165.8,79.1,143,86,103,37.09,119,180,eRPDA
+Synthetic_0009,49,F,181.5,87.8,122,86,99,36.8,98,162,RPDA
+Synthetic_0065,80,M,155.7,81.9,140,108,93,36.43,153,200,cardiomegaly
+Synthetic_0015,36,M,177.9,77.4,121,76,102,36.65,105,218,RPDA
+Synthetic_0157,43,F,163.7,63.7,150,92,113,36.71,86,190,eRPDA
+Synthetic_0041,43,M,155.8,68.6,139,73,108,36.52,117,169,RPDA
+Synthetic_0350,48,F,184.8,77.1,115,69,78,36.99,88,193,normal size heart
+Synthetic_0293,56,F,152.6,43.9,120,60,60,36.51,99,175,normal hilar
+Synthetic_0217,28,F,157.6,47.2,106,62,102,38.63,115,182,hilar enlargement
+Synthetic_0280,29,M,183.2,74.0,119,81,71,36.75,72,180,normal hilar
+Synthetic_0312,24,M,150.6,45.6,111,67,69,36.97,70,168,normal size heart
+Synthetic_0237,29,F,152.8,47.6,118,79,87,38.22,113,176,hilar enlargement
+Synthetic_0208,44,M,167.0,54.6,112,63,88,38.77,89,201,hilar enlargement
+Synthetic_0213,25,M,175.4,61.5,111,60,90,39.09,101,179,hilar enlargement
+Synthetic_0329,21,F,189.6,88.2,119,71,83,36.94,81,153,normal size heart
+Synthetic_0252,54,M,175.7,71.0,124,63,70,36.68,78,196,normal hilar
+Synthetic_0351,48,M,151.5,50.7,103,78,78,36.69,92,151,normal size heart
+Synthetic_0330,50,M,183.8,82.1,110,62,79,36.96,96,165,normal size heart
+Synthetic_0270,39,M,168.0,63.9,105,60,82,36.97,72,167,normal hilar
+Synthetic_0202,44,F,176.8,54.3,129,82,95,38.98,117,185,hilar enlargement
+Synthetic_0162,47,F,181.1,100.4,127,94,115,36.49,125,189,eRPDA
+Synthetic_0044,64,F,151.7,50.2,121,74,91,36.8,118,185,RPDA
+Synthetic_0218,54,M,189.0,81.8,129,76,88,38.77,92,183,hilar enlargement
+Synthetic_0191,24,M,154.0,43.7,116,64,87,38.88,85,160,hilar enlargement
+Synthetic_0260,31,M,154.7,48.0,112,74,72,36.81,100,169,normal hilar
+Synthetic_0106,55,F,168.1,91.4,155,96,98,37.07,177,268,cardiomegaly
+Synthetic_0054,62,M,181.8,97.4,121,85,100,36.47,101,197,RPDA
+Synthetic_0002,61,F,181.4,70.1,126,80,94,37.05,112,199,RPDA
+Synthetic_0050,42,F,188.0,103.0,127,86,93,36.77,119,211,RPDA
+Synthetic_0081,76,M,184.3,100.9,151,100,105,36.66,109,245,cardiomegaly
+Synthetic_0206,41,F,188.6,84.5,126,82,89,38.45,119,203,hilar enlargement
+Synthetic_0035,42,F,169.5,76.5,128,76,109,36.42,117,196,RPDA
+Synthetic_0264,31,F,181.5,69.1,124,70,82,36.61,78,188,normal hilar
+Synthetic_0092,68,F,162.3,84.3,140,95,93,36.89,142,257,cardiomegaly
+Synthetic_0053,59,M,153.4,69.1,139,90,89,36.82,112,187,RPDA
+Synthetic_0265,31,F,163.5,60.0,123,78,83,36.55,70,195,normal hilar
+Synthetic_0242,23,M,150.6,49.0,112,70,70,36.8,96,177,normal hilar
+Synthetic_0014,30,F,153.6,64.2,127,85,89,36.75,118,169,RPDA
+Synthetic_0316,41,M,155.9,50.3,124,64,60,36.72,73,192,normal size heart
+Synthetic_0089,76,F,169.3,96.6,157,98,98,36.81,173,210,cardiomegaly
+Synthetic_0274,45,M,170.9,67.6,111,75,68,36.73,72,158,normal hilar
+Synthetic_0167,54,F,163.4,65.2,149,94,104,37.08,123,171,eRPDA
+Synthetic_0354,31,F,151.6,53.4,101,79,60,36.91,104,197,normal size heart
+Synthetic_0135,75,M,150.9,72.4,144,90,123,36.68,125,214,eRPDA
+Synthetic_0307,46,F,156.0,46.4,121,67,67,36.73,72,187,normal size heart
+Synthetic_0346,34,M,160.2,53.9,104,75,66,36.84,81,169,normal size heart
+Synthetic_0320,54,F,165.6,60.2,124,64,64,36.61,76,151,normal size heart
+Synthetic_0244,54,M,185.6,70.8,110,76,66,36.82,92,196,normal hilar
+Synthetic_0055,30,F,156.9,63.1,127,79,102,36.93,101,216,RPDA
+Synthetic_0051,52,F,176.1,87.0,134,83,86,36.91,91,162,RPDA
+Synthetic_0175,64,F,170.7,66.8,123,95,104,36.72,99,182,eRPDA
+Synthetic_0190,58,M,152.4,43.0,118,72,90,38.59,81,163,hilar enlargement
+Synthetic_0358,21,F,152.7,49.2,102,66,66,37.09,81,160,normal size heart
+Synthetic_0188,41,F,162.6,55.4,120,81,86,37.5,80,162,hilar enlargement
+Synthetic_0170,70,M,156.7,54.2,130,84,119,36.99,95,179,eRPDA
+Synthetic_0059,35,F,167.5,66.9,119,81,109,36.95,118,197,RPDA
+Synthetic_0049,50,M,159.3,60.1,134,76,96,36.88,95,174,RPDA
+Synthetic_0236,39,M,155.9,46.0,109,69,88,38.38,114,193,hilar enlargement
+Synthetic_0253,23,F,159.8,59.4,124,62,70,36.54,86,158,normal hilar
+Synthetic_0022,69,M,169.3,79.8,117,75,97,36.74,98,217,RPDA
+Synthetic_0314,24,M,181.3,81.0,100,81,75,36.93,101,164,normal size heart
+Synthetic_0161,44,F,153.7,67.7,142,88,104,36.63,85,227,eRPDA
+Synthetic_0277,59,F,186.4,70.9,106,66,68,36.84,89,172,normal hilar
+Synthetic_0192,33,F,164.4,47.0,111,68,91,38.48,97,162,hilar enlargement
+Synthetic_0294,44,M,167.8,60.2,101,69,80,37.03,74,150,normal hilar
+Synthetic_0258,32,F,174.8,71.6,103,62,79,37.06,73,186,normal hilar
+Synthetic_0309,27,M,188.1,80.4,108,79,77,36.5,87,163,normal size heart
+Synthetic_0150,59,F,158.3,61.5,120,82,98,37.04,85,192,eRPDA
+Synthetic_0131,45,F,185.6,89.4,134,78,106,36.52,129,218,eRPDA
+Synthetic_0152,69,F,179.7,86.1,124,92,123,36.64,110,173,eRPDA
+Synthetic_0100,62,M,174.9,105.8,140,109,100,36.87,142,202,cardiomegaly
+Synthetic_0088,75,F,180.5,86.6,156,104,101,36.64,175,276,cardiomegaly
+Synthetic_0331,57,F,187.2,67.0,111,76,60,36.86,73,156,normal size heart
+Synthetic_0215,31,M,183.5,60.0,100,81,109,38.36,86,154,hilar enlargement
+Synthetic_0122,69,M,162.7,79.4,138,81,101,36.69,114,192,eRPDA
+Synthetic_0360,25,M,167.1,64.2,121,78,69,36.8,92,153,normal size heart
+Synthetic_0021,70,F,156.8,71.9,126,77,100,36.42,104,169,RPDA
+Synthetic_0189,51,M,185.8,74.3,126,83,87,38.26,99,201,hilar enlargement
+Synthetic_0072,59,M,187.8,102.4,166,98,106,36.85,135,285,cardiomegaly
+Synthetic_0107,65,F,171.6,85.0,157,91,102,37.04,126,227,cardiomegaly
+Synthetic_0271,30,F,173.1,58.2,104,79,76,36.63,102,191,normal hilar
+Synthetic_0349,37,F,168.3,54.1,100,62,77,36.76,96,154,normal size heart
+Synthetic_0103,68,F,153.4,69.2,159,105,101,36.61,180,270,cardiomegaly

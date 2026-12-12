@@ -1,35 +1,41 @@
+import os
+os.environ["KMP_DUPLICATE_LIB_OK"] = "TRUE"
+
+# os.environ.setdefault("STREAMLIT_SERVER_FILE_WATCHER_TYPE", "none")  # Enabled automatic reload
+
 import streamlit as st
 from PIL import Image
-import os
 import plotly.graph_objects as go
 import pytesseract
-from langchain.chat_models import ChatOpenAI
-from langchain.schema import SystemMessage
-from multimodal_model import load_yolo_model, load_ehr_model, multimodal_predict, process_ehr_csv
-import pandas as pd
-import io
-import random
-from datetime import datetime
-import re
 from dotenv import load_dotenv
-
-load_dotenv()
-key = os.getenv("key")
+try:
+    import google.generativeai as genai
+    GEMINI_AVAILABLE = True
+except ImportError:
+    genai = None
+    GEMINI_AVAILABLE = False
+from multimodal_model import load_yolo_model, load_ehr_model, multimodal_predict, process_ehr_csv, YOLO_CONF
+import pandas as pd
+from pathlib import Path
+import PyPDF2
 # ---------- IMPORTANT: safe import of fpdf ----------
 try:
-    # prefer fpdf2 (modern). If import fails we'll fall back to show a message later.
     from fpdf import FPDF
     FPDF_AVAILABLE = True
 except Exception as _fpdf_err:
     FPDF = None
     FPDF_AVAILABLE = False
-    # Do not crash at import time; warn the user in the Streamlit UI later.
-# ---------------------------------------------------
+import io
+import random
+from datetime import datetime
+import re
 
-# ------------------- Streamlit Configuration -------------------
+load_dotenv()
+
+APP_DIR = Path(__file__).resolve().parent
+
 st.set_page_config(page_title="HealthyScan: AI-Powered Diagnosis", layout="wide")
 
-# ------------------- Compact Layout CSS -------------------
 st.markdown("""
     <style>
     .css-1d391kg {padding-top: 1rem !important;}
@@ -39,68 +45,83 @@ st.markdown("""
     </style>
 """, unsafe_allow_html=True)
 
-# If FPDF not available, show a non-blocking warning in sidebar so user knows what to fix.
 if not FPDF_AVAILABLE:
     st.sidebar.warning(
         "PDF generation library (fpdf2) not available or import failed. "
-        "To enable PDF reports permanently: run `pip uninstall fpdf -y` and `pip install fpdf2`, "
+        "To enable PDF reports: run `pip uninstall fpdf -y` and `pip install fpdf2`, "
         "and ensure you don't have a local file named `fpdf.py` that shadows the package."
     )
 
-# ------------------- Sidebar with Logo & Name -------------------
 st.sidebar.image("https://www.freepnglogos.com/uploads/medicine-logo-png-1.png", width=80)
 st.sidebar.markdown("<h2 style='text-align: left;'>HealthyScan</h2>", unsafe_allow_html=True)
 st.sidebar.markdown("<h4 style='text-align: left;'>AI Medical Assistant</h4>", unsafe_allow_html=True)
 st.sidebar.markdown("---")
 
-# ✅ ------------------- PATIENT INFO INPUT -------------------
 st.sidebar.header("Patient Information")
 patient_name = st.sidebar.text_input("Patient Name")
 patient_age = st.sidebar.number_input("Age", min_value=0, max_value=120, step=1)
 
-# Auto Case ID ➜ HS-<NAME>-<DATE>-<RAND>
 case_id = ""
 if patient_name:
-    initials = patient_name[:3].upper()
-    date_str = datetime.now().strftime("%Y%m%d")
-    rand_code = random.randint(100, 999)
-    case_id = f"HS-{initials}-{date_str}-{rand_code}"
+    # Generate once per patient name; Streamlit reruns the script on every interaction
+    if st.session_state.get("case_id_for") != patient_name:
+        initials = re.sub(r'[^A-Za-z]', '', patient_name)[:3].upper() or "UNK"
+        date_str = datetime.now().strftime("%Y%m%d")
+        rand_code = random.randint(100, 999)
+        st.session_state["case_id_for"] = patient_name
+        st.session_state["case_id"] = f"HS-{initials}-{date_str}-{rand_code}"
+    case_id = st.session_state["case_id"]
 
 st.sidebar.text_input("Case ID", value=case_id, disabled=True)
 st.sidebar.markdown("---")
 
-# ------------------- Sidebar Options -------------------
 st.sidebar.header("⚙️ Options & Input Selection")
 use_ehr = st.sidebar.checkbox("Use EHR CSV (Secondary Data)")
-# Removed "Use Doctor Notes (Secondary Data)" as requested
+use_clinical_notes = st.sidebar.checkbox("Use Clinical Notes (Secondary Data)")
 alpha_weight = st.sidebar.slider("YOLO vs Secondary Data Weight", 0.0, 1.0, 0.8)
 
-# ------------------- File Uploads -------------------
 uploaded_image = st.file_uploader("Upload Medical Image (Primary)", type=["jpg", "jpeg", "png"])
 uploaded_csv = st.file_uploader("Upload EHR CSV", type=["csv"]) if use_ehr else None
-# Doctor notes uploader removed
+uploaded_clinical_notes = st.file_uploader("Upload Clinical Notes (CSV or PDF)", type=["csv", "pdf"]) if use_clinical_notes else None
 
-# ------------------- Language Option -------------------
 st.markdown("<h3 style='text-align: center;'>Preferred Language for AI Analysis</h3>", unsafe_allow_html=True)
-option = st.selectbox('', ('English', 'Hindi', 'Nepali'))
+option = st.selectbox(
+    'Select language for AI explanations',
+    (
+        'English',
+        'Hindi',
+        'Nepali',
+        'Bengali',
+        'Tamil',
+        'Spanish',
+    ),
+)
 
-# ------------------- Load Models -------------------
-# Wrap model loads in try/except so app still runs if models fail to load
+with st.expander("ℹ️ How to use HealthyScan", expanded=False):
+    st.markdown(
+        "1. **Enter patient details** in the sidebar (name, age).\n"
+        "2. **Upload a chest X-ray** image as the primary input.\n"
+        "3. (Optional) **Add EHR CSV** and/or **clinical notes** to enrich the analysis.\n"
+        "4. Review **YOLO detections**, **EHR-based risks**, and **AI-written medical summary**.\n"
+        "5. Download a **PDF report** for documentation or sharing.\n\n"
+        "This tool is for educational/demo purposes and is **not a substitute for a licensed clinician**."
+    )
+
+# ---------------- Load models (try/except) ----------------
 yolo_model = None
 ehr_model = None
 try:
-    yolo_model = load_yolo_model("C:/Users/Work/OneDrive/Desktop/Multi_Disease_Detection/yolo_medical.pt")
+    yolo_model = load_yolo_model(str(APP_DIR / "yolo_medical.pt"))
 except Exception as e:
     st.warning(f"YOLO model failed to load: {e}")
 
 if use_ehr:
     try:
-        ehr_model = load_ehr_model("C:/Users/Work/OneDrive/Desktop/Multi_Disease_Detection/ehr_risk_prediction_model.pkl")
+        ehr_model = load_ehr_model(str(APP_DIR / "ehr_risk_prediction_model.pkl"))
     except Exception as e:
         st.warning(f"EHR model failed to load: {e}")
         ehr_model = None
 
-# ------------------- YOLO Disease Mapping -------------------
 wiki_names = {
     "RPDA": "Right pulmonary artery dilatation",
     "eRPDA": "Pulmonary artery enlargement",
@@ -110,303 +131,669 @@ wiki_names = {
     "normal size heart": "Normal heart"
 }
 
-# ------------------- AI Analyzer Function -------------------
-# NOTE: It's better to keep API keys in Streamlit secrets; leaving as-is for compatibility
+def get_gemini_key() -> str:
+    return (
+        os.getenv("GOOGLE_API_KEY", "")
+        or os.getenv("GEMINI_API_KEY", "")
+    ).strip()
 
-chatllm = ChatOpenAI(openai_api_key=key, temperature=0.8, model='gpt-4o-mini')
+
+api_key = get_gemini_key()
+gemini_model = None
+
+if not GEMINI_AVAILABLE:
+    st.sidebar.warning(
+        "google-generativeai package not installed. Run: pip install google-generativeai"
+    )
+elif api_key:
+    try:
+        genai.configure(api_key=api_key)
+        gemini_model = genai.GenerativeModel("gemini-2.0-flash-lite")
+    except Exception as _ge:
+        st.sidebar.error(f"Gemini init error: {_ge}")
+else:
+    st.sidebar.warning(
+        "Gemini API key not found. Set GOOGLE_API_KEY in .env to enable AI analysis/chat."
+    )
+
+# ---------------- Built-in medical fallback encyclopedia ----------------
+# Used when API quota is exhausted so the app always shows useful info.
+_DISEASE_FALLBACK = {
+    "Pulmonary artery enlargement": """
+### Pulmonary Artery Enlargement (eRPDA)
+**What it is:** The right pulmonary artery appears wider than normal on the chest X-ray, which can indicate increased blood pressure in the lung vessels (pulmonary hypertension) or elevated blood flow.
+
+**Common causes:**
+- Pulmonary arterial hypertension (PAH)
+- Chronic lung diseases (COPD, pulmonary fibrosis)
+- Left-sided heart failure
+- Congenital heart defects (e.g., patent ductus arteriosus, ASD)
+- Chronic pulmonary thromboembolism
+
+**Symptoms to watch for:**
+- Shortness of breath, especially on exertion
+- Fatigue and reduced exercise tolerance
+- Chest pain or palpitations
+- Leg swelling (edema)
+- Bluish discolouration of lips/fingertips (cyanosis)
+
+**Investigations recommended:**
+- Echocardiography (to assess heart pressures)
+- CT pulmonary angiography
+- Right heart catheterisation (gold standard for PAH)
+- Pulmonary function tests
+- 6-minute walk test
+
+**Treatment options:**
+- Pulmonary vasodilators: Sildenafil, Bosentan, Ambrisentan
+- Diuretics for fluid overload
+- Anticoagulation if thromboembolic disease
+- Oxygen therapy
+- Treat underlying cause
+- Lung transplant in severe refractory cases
+
+**Home care tips:**
+- Avoid strenuous activity; pace yourself
+- Low-sodium diet to reduce fluid retention
+- Regular follow-up with a pulmonologist/cardiologist
+- Do not smoke; avoid high-altitude travel
+
+> ⚠️ This information is for educational purposes only. Consult a specialist for diagnosis and treatment.
+""",
+    "Right pulmonary artery dilatation": """
+### Right Pulmonary Artery Dilatation (RPDA)
+**What it is:** Dilation of the right pulmonary artery, often associated with pulmonary hypertension or increased pulmonary blood flow.
+
+**Common causes:**
+- Pulmonary hypertension
+- Left-to-right cardiac shunts (ASD, VSD, PDA)
+- Post-stenotic dilatation
+- Idiopathic pulmonary artery dilatation
+
+**Investigations recommended:**
+- Echocardiography
+- CT chest with contrast
+- Cardiac MRI
+
+**Treatment:** Directed at the underlying cause. See 'Pulmonary Artery Enlargement' for detailed management.
+
+> ⚠️ This information is for educational purposes only. Consult a specialist.
+""",
+    "Enlarged heart": """
+### Cardiomegaly (Enlarged Heart)
+**What it is:** The heart appears larger than normal on the chest X-ray (cardiothoracic ratio > 0.5). This is a sign, not a diagnosis — it indicates the heart has had to work harder than usual.
+
+**Common causes:**
+- Heart failure (left, right, or biventricular)
+- Hypertension (chronically elevated blood pressure)
+- Coronary artery disease
+- Cardiomyopathy (dilated, hypertrophic, restrictive)
+- Valvular heart disease
+- Anaemia (chronic)
+- Thyroid disorders
+- Pericardial effusion (fluid around the heart)
+
+**Symptoms to watch for:**
+- Breathlessness at rest or on exertion
+- Orthopnoea (breathlessness when lying flat)
+- Paroxysmal nocturnal dyspnoea
+- Ankle/leg swelling
+- Fatigue, reduced exercise capacity
+- Palpitations
+
+**Investigations recommended:**
+- ECG
+- Echocardiogram (most important)
+- Chest X-ray serial comparison
+- Blood tests: BNP/NT-proBNP, thyroid function, CBC, renal function
+- Cardiac MRI if structural cause suspected
+
+**Treatment options:**
+- ACE inhibitors / ARBs (e.g., Ramipril, Losartan)
+- Beta-blockers (e.g., Carvedilol, Bisoprolol)
+- Diuretics (e.g., Furosemide, Spironolactone)
+- SGLT2 inhibitors (e.g., Dapagliflozin) for heart failure
+- Treat underlying cause (control BP, treat anaemia, etc.)
+- ICD/CRT device in selected patients
+
+**Home care tips:**
+- Restrict salt to < 2g/day
+- Fluid restriction if advised by doctor
+- Daily weight monitoring — report >2 kg gain in 2 days
+- Light to moderate activity as tolerated
+- Avoid alcohol and smoking
+- Medication adherence is critical
+
+> ⚠️ This information is for educational purposes only. Consult a cardiologist.
+""",
+    "Hilar lymphadenopathy": """
+### Hilar Enlargement (Hilar Lymphadenopathy)
+**What it is:** Enlargement of the lymph nodes or blood vessels at the hilum (root) of the lungs, visible on chest X-ray.
+
+**Common causes:**
+- Sarcoidosis (most common cause of bilateral hilar lymphadenopathy)
+- Tuberculosis (TB)
+- Lymphoma (Hodgkin's / Non-Hodgkin's)
+- Pulmonary arterial hypertension
+- Lung cancer (primary or metastatic)
+- Fungal infections (histoplasmosis)
+- Viral infections (infectious mononucleosis)
+
+**Symptoms to watch for:**
+- Persistent dry cough
+- Shortness of breath
+- Fever, night sweats, weight loss ('B symptoms' — raise concern for lymphoma/TB)
+- Fatigue
+- Chest pain
+- Skin rashes (erythema nodosum — a clue for sarcoidosis)
+
+**Investigations recommended:**
+- CT chest with contrast (mandatory for characterisation)
+- PET-CT if lymphoma suspected
+- Bronchoscopy with BAL and biopsy
+- Sputum AFB / culture (if TB suspected)
+- Serum ACE level and calcium (sarcoidosis screen)
+- LDH, uric acid, CBC (lymphoma screen)
+
+**Treatment options:**
+- Sarcoidosis: Oral corticosteroids (Prednisolone) for symptomatic/progressive disease
+- TB: Standard 4-drug RIPE regimen (Rifampicin, Isoniazid, Pyrazinamide, Ethambutol)
+- Lymphoma: Chemotherapy ± radiotherapy
+- Infections: Appropriate antimicrobials/antifungals
+
+**Home care tips:**
+- If TB is suspected, follow infection control precautions
+- Maintain adequate nutrition and hydration
+- Attend all follow-up appointments — investigations are time-sensitive
+- Avoid immune suppressants unless prescribed by a specialist
+
+> ⚠️ This information is for educational purposes only. Urgent specialist evaluation is recommended.
+""",
+    "Normal hilum": """
+### Normal Hilar Appearance
+The hilar structures (pulmonary vessels and lymph nodes) appear within normal limits on this X-ray. No hilar enlargement or abnormal density is detected.
+
+This is a reassuring finding. Standard preventive care is recommended:
+- Annual health check-ups
+- Non-smoking lifestyle
+- Maintain a healthy weight and exercise regularly
+
+> ⚠️ This information is for educational purposes only.
+""",
+    "Normal heart": """
+### Normal Heart Size
+The heart appears within normal limits on the chest X-ray (cardiothoracic ratio ≤ 0.5). This is a reassuring finding.
+
+Keep your heart healthy with:
+- Regular aerobic exercise (150 min/week moderate intensity)
+- Heart-healthy diet (Mediterranean or DASH diet)
+- Blood pressure target < 130/80 mmHg
+- Blood sugar and cholesterol monitoring
+- Avoid smoking and limit alcohol
+- Regular medical check-ups
+
+> ⚠️ A normal X-ray does not exclude all cardiac conditions. Consult your doctor for comprehensive heart health screening.
+""",
+}
+
+def get_local_fallback(disease_display_name: str) -> str:
+    """Return built-in medical info for a disease when the API is unavailable."""
+    # Robust lookup: strip whitespace and ignore case
+    lookup_key = str(disease_display_name).strip().lower()
+    
+    # Create a lower-case mapping of our dictionary
+    _lookup_map = {k.lower(): v for k, v in _DISEASE_FALLBACK.items()}
+    
+    info = _lookup_map.get(lookup_key)
+    if info:
+        return info.strip() + "\n\n> ℹ️ *Showing offline medical reference — AI analysis temporarily unavailable due to quota limits.*"
+    
+    return (
+        f"**{disease_display_name}**: Detailed AI analysis is temporarily unavailable due to API quota limits. "
+        "Please consult a qualified medical professional for information about this finding."
+    )
+
+# ---------------- Utility functions ----------------
+def safe_text_preview_from_df(df, max_rows=20, max_cols=8, max_chars=4000):
+    preview = df.head(max_rows).to_string(index=False, max_cols=max_cols)
+    if len(preview) > max_chars:
+        return preview[:max_chars] + "\n\n[TRUNCATED]"
+    return preview
+
+
+def summarize_ehr_dataframe(ehr_model, ehr_df):
+    """Return expected, missing, and extra columns for a given EHR DataFrame.
+
+    This is UI-only: it does not modify data, just reports alignment with the
+    model's expected feature_names_in_.
+    """
+    expected = list(getattr(ehr_model, "feature_names_in_", []))
+    missing = [c for c in expected if c not in ehr_df.columns]
+    extra = [c for c in ehr_df.columns if c not in expected]
+    return expected, missing, extra
+
+
+def format_ai_error(err):
+    msg = str(err)
+    msg_l = msg.lower()
+    if "quota" in msg_l or "429" in msg_l or "resource_exhausted" in msg_l:
+        return (
+            "AI analysis is temporarily unavailable because API quota is exhausted. "
+            "Please check your Google AI Studio quota or use a different API key in .env (GOOGLE_API_KEY=...)."
+        )
+    if "api_key" in msg_l or "invalid" in msg_l or "authentication" in msg_l or "permission" in msg_l:
+        return "AI analysis is unavailable because the API key is invalid. Update GOOGLE_API_KEY in .env."
+    return f"AI service is currently unavailable: {msg}"
 
 def ai_analyzer_query(inp, lang):
-    """Call AI to analyze medicine/disease/notes details."""
+    if gemini_model is None:
+        return "AI analysis is unavailable. Set GOOGLE_API_KEY in .env and restart Streamlit."
     try:
-        response = chatllm([
-            SystemMessage(
-                content=f"Act as a professional pharmacist with 30 years of experience and tell all the details about {inp}. "
-                        f"If it is a medicine, describe its uses, side effects, and precautions in {lang} language. "
-                        f"If it is a disease, list possible medicines, treatments, and home care suggestions in {lang} language. "
-            ),
-        ])
-        # Langchain ChatOpenAI's return shape may vary; try to safely extract text
-        if hasattr(response, "content"):
-            return response.content
-        elif isinstance(response, list) and response:
-            return str(response[0])
-        else:
-            return str(response)
+        prompt_text = (
+            f"Act as a professional pharmacist and tell all the details about {inp}. "
+            f"If it is a medicine, describe its uses, side effects, and precautions in {lang} language. "
+            f"If it is a disease, list possible medicines, treatments, and home care suggestions in {lang} language. "
+        )
+        response = gemini_model.generate_content(prompt_text)
+        out = response.text if hasattr(response, "text") else str(response)
+        out = re.sub(r'\r\n', '\n', out)
+        out = re.sub(r'\n\s+', '\n', out)
+        out = out.strip()
+        out = ''.join(ch if ch.isprintable() or ch in '\n\t' else ' ' for ch in out)
+        out = break_long_words(out, max_len=120, use_zwsp=True)
+        return out
     except Exception as e:
-        return f"AI analysis skipped due to error: {e}"
+        error_msg = format_ai_error(e)
+        # Try to provide a local fallback for the disease if it's in our encyclopedia
+        fallback = get_local_fallback(inp)
+        if "offline medical reference" in fallback:
+            return fallback
+        return error_msg
 
-# ------------------- Markdown to PDF Helper -------------------
+def extract_text_from_pdf(pdf_file):
+    try:
+        if hasattr(pdf_file, "seek"):
+            try:
+                pdf_file.seek(0)
+            except Exception:
+                pass
+        raw = pdf_file.read() if hasattr(pdf_file, "read") else pdf_file
+        if isinstance(raw, str):
+            raw = raw.encode('utf-8')
+        reader = PyPDF2.PdfReader(io.BytesIO(raw))
+        text = ""
+        for page in reader.pages:
+            page_text = page.extract_text()
+            if page_text:
+                text += page_text + "\n"
+        text = re.sub(r'\s+', ' ', text).strip()
+        text = break_long_words(text, max_len=120, use_zwsp=True)
+        return text
+    except Exception as e:
+        raise RuntimeError(f"Failed to extract text from PDF: {e}")
+
+# ---------- Break very long tokens (ZWSP) ----------
+def break_long_words(text: str, max_len: int = 60, use_zwsp: bool = True) -> str:
+    if not text or len(text) <= max_len:
+        return text
+    zw = '\u200b' if use_zwsp else ' '
+    out_lines = []
+    for line in str(text).split('\n'):
+        if len(line) <= max_len:
+            out_lines.append(line)
+            continue
+        new_parts = []
+        current = []
+        run_len = 0
+        for ch in line:
+            current.append(ch)
+            run_len += 1
+            if ch.isspace():
+                new_parts.append(''.join(current))
+                current = []
+                run_len = 0
+                continue
+            if run_len >= max_len:
+                new_parts.append(''.join(current))
+                new_parts.append(zw)
+                current = []
+                run_len = 0
+        if current:
+            new_parts.append(''.join(current))
+        out_lines.append(''.join(new_parts))
+    return '\n'.join(out_lines)
+
+# ---------- Safe pdf writing helpers ----------
+def safe_multi_cell(pdf, w, h, text):
+    text = "" if text is None else str(text)
+    try:
+        pdf.multi_cell(w, h, text)
+    except Exception:
+        parts = re.split(r'(\n\s*\n)', text)
+        for part in parts:
+            if not part:
+                continue
+            attempt_chunked_write(pdf, part, w, h)
+
+def attempt_chunked_write(pdf, text, w, h):
+    max_chunk = 200
+    text = text.replace('\r', '')
+    if len(text) <= max_chunk:
+        try:
+            pdf.multi_cell(0, h, text)
+            return
+        except Exception:
+            pass
+    tokens = text.split(' ')
+    buffer = []
+    for tok in tokens:
+        if len(tok) > max_chunk:
+            tok = break_long_words(tok, max_len=120, use_zwsp=True)
+        buffer.append(tok)
+        candidate = ' '.join(buffer)
+        if len(candidate) > max_chunk:
+            try:
+                pdf.multi_cell(0, h, candidate)
+            except Exception:
+                small_slices = [candidate[i:i+max_chunk] for i in range(0, len(candidate), max_chunk)]
+                for s in small_slices:
+                    try:
+                        pdf.multi_cell(0, h, s)
+                    except Exception:
+                        for ch in s:
+                            try:
+                                pdf.write(h, ch)
+                            except Exception:
+                                pass
+            buffer = []
+    if buffer:
+        try:
+            pdf.multi_cell(0, h, ' '.join(buffer))
+        except Exception:
+            for s in [' '.join(buffer)[i:i+max_chunk] for i in range(0, len(' '.join(buffer)), max_chunk)]:
+                try:
+                    pdf.multi_cell(0, h, s)
+                except Exception:
+                    for ch in s:
+                        try:
+                            pdf.write(h, ch)
+                        except Exception:
+                            pass
+
+def safe_write(pdf, h, text):
+    text = "" if text is None else str(text)
+    try:
+        pdf.write(h, text)
+    except Exception:
+        attempt_chunked_write(pdf, text, 0, h)
+
+# ---------- Inline markdown processor ----------
+def process_inline_formatting(text):
+    segments = []
+    if text is None:
+        return [('', '')]
+    i = 0
+    current = ""
+    while i < len(text):
+        if i < len(text) - 1 and text[i:i+2] == '**':
+            if current:
+                segments.append(('', current))
+                current = ""
+            close_idx = text.find('**', i+2)
+            if close_idx != -1:
+                segments.append(('B', text[i+2:close_idx]))
+                i = close_idx + 2
+                continue
+        if text[i] == '*' and (i == 0 or text[i-1] != '*'):
+            if current:
+                segments.append(('', current))
+                current = ""
+            close_idx = text.find('*', i+1)
+            if close_idx != -1 and (close_idx == len(text)-1 or text[close_idx+1] != '*'):
+                segments.append(('I', text[i+1:close_idx]))
+                i = close_idx + 1
+                continue
+        current += text[i]
+        i += 1
+    if current:
+        segments.append(('', current))
+    return segments if segments else [('', text)]
+
+# ---------- Safe font setter and registration ----------
+def safe_set_font(pdf, family, style, size):
+    """
+    Attempt to set a font; if undefined, fall back to family without style,
+    then to Arial/Helvetica.
+    """
+    try:
+        pdf.set_font(family, style, size)
+        return
+    except Exception:
+        try:
+            pdf.set_font(family, '', size)
+            return
+        except Exception:
+            pass
+    # fallback to built-in Arial/Helvetica (styles limited)
+    try:
+        pdf.set_font("Arial", style if style in ("", "B") else "", size)
+    except Exception:
+        pdf.set_font("Helvetica", "", size)
+
+# ---------- Markdown -> PDF (uses safe_set_font and safe writers) ----------
 def add_markdown_to_pdf(pdf, text, base_font, base_size=11):
-    """
-    Parse markdown-formatted text and add it to PDF with proper formatting.
-    Supports: headers (###), bold (**text**), italic (*text*), bullet lists (- item)
-    """
     if not text:
         return
-    
+    text = break_long_words(text, max_len=120, use_zwsp=True)
     lines = text.split('\n')
     i = 0
     while i < len(lines):
         line = lines[i].rstrip()
-        
-        # Skip empty lines but add small spacing
         if not line.strip():
             pdf.ln(2)
             i += 1
             continue
-        
-        # Handle headers (### Header)
         if line.startswith('###'):
             header_text = line.replace('###', '').strip()
-            pdf.set_font(base_font, 'B', base_size + 2)
+            safe_set_font(pdf, base_font, 'B', base_size + 2)
             pdf.set_text_color(0, 60, 120)
-            pdf.multi_cell(0, 7, header_text)
+            safe_multi_cell(pdf, 0, 7, header_text)
             pdf.set_text_color(0, 0, 0)
-            pdf.ln(2)
+            pdf.ln(6)
+            safe_set_font(pdf, base_font, '', base_size)
             i += 1
             continue
-        
-        # Handle bullet points (- item or * item)
         if line.strip().startswith('- ') or line.strip().startswith('* '):
             bullet_text = line.strip()[2:].strip()
-            pdf.set_font(base_font, '', base_size)
-            # Add bullet with indentation
+            safe_set_font(pdf, base_font, '', base_size)
             x_start = pdf.get_x()
             y_start = pdf.get_y()
-            pdf.cell(5, 6, chr(149))  # bullet character
+            try:
+                # Unicode bullet for TTF fonts; chr(149) is the cp1252 bullet for core fonts
+                pdf.cell(5, 6, "•" if base_font == "DejaVu" else chr(149))
+            except Exception:
+                pass
             pdf.set_xy(x_start + 7, y_start)
-            
-            # Process inline formatting in bullet text
-            formatted_bullet = process_inline_formatting(bullet_text)
-            for segment in formatted_bullet:
-                style, content = segment
-                pdf.set_font(base_font, style, base_size)
-                pdf.write(6, content)
+            formatted = process_inline_formatting(bullet_text)
+            for style, content in formatted:
+                content = break_long_words(content, max_len=120, use_zwsp=True)
+                safe_set_font(pdf, base_font, style, base_size)
+                safe_write(pdf, 6, content)
             pdf.ln(6)
             i += 1
             continue
-        
-        # Handle numbered lists (1. item, 2. item)
         if line.strip() and line.strip()[0].isdigit() and '. ' in line:
-            pdf.set_font(base_font, '', base_size)
-            # Process inline formatting
-            formatted_line = process_inline_formatting(line.strip())
-            for segment in formatted_line:
-                style, content = segment
-                pdf.set_font(base_font, style, base_size)
-                pdf.write(6, content)
+            formatted = process_inline_formatting(line.strip())
+            safe_set_font(pdf, base_font, '', base_size)
+            for style, content in formatted:
+                content = break_long_words(content, max_len=120, use_zwsp=True)
+                safe_set_font(pdf, base_font, style, base_size)
+                safe_write(pdf, 6, content)
             pdf.ln(6)
             i += 1
             continue
-        
-        # Regular paragraph with inline formatting
-        pdf.set_font(base_font, '', base_size)
-        formatted_line = process_inline_formatting(line)
-        
-        # Use multi_cell for text wrapping but simulate inline formatting
-        combined_text = ''.join([seg[1] for seg in formatted_line])
-        pdf.multi_cell(0, 6, combined_text)
-        
+        safe_set_font(pdf, base_font, '', base_size)
+        formatted = process_inline_formatting(line)
+        combined = ''.join(break_long_words(seg[1], max_len=120, use_zwsp=True) for seg in formatted)
+        safe_multi_cell(pdf, 0, 6, combined)
         i += 1
 
-def process_inline_formatting(text):
-    """
-    Process inline markdown formatting: **bold**, *italic*
-    Returns list of tuples: (style, content)
-    """
-    segments = []
-    i = 0
-    current_text = ""
-    
-    while i < len(text):
-        # Check for bold (**text**)
-        if i < len(text) - 1 and text[i:i+2] == '**':
-            if current_text:
-                segments.append(('', current_text))
-                current_text = ""
-            # Find closing **
-            close_idx = text.find('**', i + 2)
-            if close_idx != -1:
-                bold_text = text[i+2:close_idx]
-                segments.append(('B', bold_text))
-                i = close_idx + 2
-                continue
-        
-        # Check for italic (*text*)
-        elif text[i] == '*' and (i == 0 or text[i-1] != '*'):
-            if current_text:
-                segments.append(('', current_text))
-                current_text = ""
-            # Find closing *
-            close_idx = text.find('*', i + 1)
-            if close_idx != -1 and (close_idx == len(text) - 1 or text[close_idx + 1] != '*'):
-                italic_text = text[i+1:close_idx]
-                segments.append(('I', italic_text))
-                i = close_idx + 1
-                continue
-        
-        current_text += text[i]
-        i += 1
-    
-    if current_text:
-        segments.append(('', current_text))
-    
-    return segments if segments else [('', text)]
-
-# ------------------- PDF Generation (robust bytes) -------------------
-# Note: We intentionally check FPDF_AVAILABLE inside the function and raise a clear error if missing.
-def generate_pdf(yolo_summary, ehr_summary=None):
+# ---------- PDF generation with robust font handling ----------
+def generate_pdf(yolo_summary, ehr_summary=None, notes_summary=None):
     if not FPDF_AVAILABLE:
-        # Provide a clear runtime error that will be caught where generate_pdf is called.
-        raise RuntimeError(
-            "FPDF import failed. PDF generation is disabled. "
-            "Fix: run `pip uninstall fpdf -y` then `pip install fpdf2`, "
-            "and ensure there is no local file named fpdf.py shadowing the library."
-        )
-
+        raise RuntimeError("FPDF import failed. Install fpdf2 and avoid shadowing local fpdf.py")
     pdf = FPDF(format="A4")
     pdf.set_auto_page_break(auto=True, margin=12)
 
-    # ✅ Register Unicode fonts if present (fonts folder expected)
-    # We attempt to register DejaVu fonts if they exist; if not, we'll proceed with default fonts.
+    # Attempt to register DejaVu font variants if available, else rely on built-ins
+    base_font = "Arial"
     try:
-        # Check multiple possible font locations
-        font_paths = [
-            ("fonts/dejavu-fonts-ttf-2.37/ttf/DejaVuSans.ttf", 
-             "fonts/dejavu-fonts-ttf-2.37/ttf/DejaVuSans-Bold.ttf",
-             "fonts/dejavu-fonts-ttf-2.37/ttf/DejaVuSans-Oblique.ttf",
-             "fonts/dejavu-fonts-ttf-2.37/ttf/DejaVuSans-BoldOblique.ttf"),
-            ("fonts/dejavu-sans/ttf/DejaVuSans.ttf",
-             "fonts/dejavu-sans/ttf/DejaVuSans-Bold.ttf",
-             "fonts/dejaVu-sans/ttf/DejaVuSans-Oblique.ttf",
-             "fonts/dejavu-sans/ttf/DejaVuSans-BoldOblique.ttf"),
-            ("fonts/DejaVuSans.ttf",
-             "fonts/DejaVuSans-Bold.ttf",
-             "fonts/DejaVuSans-Oblique.ttf",
-             "fonts/DejaVuSans-BoldOblique.ttf")
-        ]
-        
-        font_registered = False
-        for regular, bold, italic, bold_italic in font_paths:
-            if os.path.exists(regular) and os.path.exists(bold):
-                pdf.add_font('DejaVu', '', regular, uni=True)
-                pdf.add_font('DejaVu', 'B', bold, uni=True)
-                # Add italic and bold-italic if they exist
-                if os.path.exists(italic):
-                    pdf.add_font('DejaVu', 'I', italic, uni=True)
-                if os.path.exists(bold_italic):
-                    pdf.add_font('DejaVu', 'BI', bold_italic, uni=True)
-                base_font = "DejaVu"
-                font_registered = True
-                break
-        
-        if not font_registered:
+        # candidate paths - update if you store fonts elsewhere
+        regular = str(APP_DIR / "fonts" / "DejaVuSans.ttf")
+        bold = str(APP_DIR / "fonts" / "DejaVuSans-Bold.ttf")
+        italic = str(APP_DIR / "fonts" / "DejaVuSans-Oblique.ttf")
+        bold_italic = str(APP_DIR / "fonts" / "DejaVuSans-BoldOblique.ttf")
+        registered = False
+        if os.path.exists(regular):
+            try:
+                pdf.add_font('DejaVu', '', regular)
+                registered = True
+            except Exception:
+                registered = False
+        if os.path.exists(bold):
+            try:
+                pdf.add_font('DejaVu', 'B', bold)
+                registered = registered or True
+            except Exception:
+                pass
+        if os.path.exists(italic):
+            try:
+                pdf.add_font('DejaVu', 'I', italic)
+                registered = registered or True
+            except Exception:
+                pass
+        if os.path.exists(bold_italic):
+            try:
+                pdf.add_font('DejaVu', 'BI', bold_italic)
+                registered = registered or True
+            except Exception:
+                pass
+        if registered:
+            base_font = "DejaVu"
+        else:
             base_font = "Arial"
     except Exception:
         base_font = "Arial"
 
     pdf.add_page()
 
-    # ---------------- Header ----------------
-    pdf.set_font(base_font, 'B', 18)
+    safe_set_font(pdf, base_font, 'B', 18)
     pdf.set_text_color(0, 70, 130)
-    pdf.cell(0, 10, "HEALTHYSCAN AI DIAGNOSTIC CENTER", ln=True, align="C")
-
-    pdf.set_font(base_font, 'I', 10)
+    pdf.cell(0, 10, "HEALTHYSCAN AI DIAGNOSTIC CENTER", align="C")
+    pdf.ln(10)
+    safe_set_font(pdf, base_font, 'I', 10)
     pdf.set_text_color(0, 0, 0)
-    pdf.cell(0, 6, "Radiology & Clinical Analysis Report", ln=True, align="C")
+    safe_multi_cell(pdf, 0, 6, "Radiology & Clinical Analysis Report")
     pdf.ln(4)
-
     pdf.set_draw_color(0, 85, 160)
     pdf.set_line_width(0.7)
+
     pdf.line(10, pdf.get_y(), 200, pdf.get_y())
     pdf.ln(6)
 
-    # ---------------- Patient Info ----------------
-    pdf.set_font(base_font, 'B', 12)
+    # --------- Corrected Patient Info Layout (aligned columns) ----------
+    safe_set_font(pdf, base_font, 'B', 12)
     pdf.set_text_color(0, 60, 120)
-    pdf.cell(0, 8, "Patient Information", ln=True)
-
-    pdf.set_font(base_font, '', 11)
+    safe_multi_cell(pdf, 0, 8 , "Patient Information")
+    pdf.cell(0, 6, "", align='L', border=0)  # spacer
+    pdf.ln(6)
+    # Use a consistent label column width for alignment
+    label_width = 45 # was 45 before
+    safe_set_font(pdf, base_font, '', 11)
     pdf.set_text_color(0, 0, 0)
-    pdf.cell(40, 6, "Patient Name:")
-    pdf.cell(0, 6, patient_name if patient_name else "Not Provided", ln=True)
-    pdf.cell(40, 6, "Age:")
-    pdf.cell(0, 6, str(patient_age) if patient_age is not None else "Not Provided", ln=True)
-    pdf.cell(40, 6, "Case ID:")
-    pdf.cell(0, 6, case_id if case_id else "Not Provided", ln=True)
+
+    # aligned rows
+    pdf.cell(label_width, 6, "Patient Name:", align='L', border=0)
+    pdf.cell(0, 6, patient_name if patient_name else "Not Provided")
     pdf.ln(6)
 
-    # Divider
+    pdf.cell(label_width, 6, "Age:", border=0)
+    pdf.cell(0, 6, str(patient_age) if patient_age is not None else "Not Provided", border=0)
+    pdf.ln(6)
+
+    pdf.cell(label_width, 6, "Case ID:", border=0)
+    pdf.cell(0, 6, case_id if case_id else "Not Provided", border=0)
+    pdf.ln(6)
+    pdf.ln(6)
+    # -------------------------------------------------------------------
+
     pdf.set_draw_color(10, 60, 120)
     pdf.set_line_width(0.6)
     pdf.line(10, pdf.get_y(), 200, pdf.get_y())
     pdf.ln(6)
 
-    # YOLO Detection Summary
-    pdf.set_font(base_font, 'B', 13)
+    safe_set_font(pdf, base_font, 'B', 13)
     pdf.set_text_color(0, 85, 160)
-    pdf.cell(0, 8, "1. YOLO Detection Summary", ln=True)
+    safe_multi_cell(pdf, 0, 8, "1. YOLO Detection Summary")
     pdf.set_text_color(0, 0, 0)
     pdf.ln(2)
-    
     if yolo_summary:
         add_markdown_to_pdf(pdf, yolo_summary, base_font, 11)
+        pdf.cell(0, 6, "", align='L', border=0)
+        pdf.ln(6)
     else:
-        pdf.set_font(base_font, '', 11)
-        pdf.multi_cell(0, 6, "No YOLO analysis available.")
+        safe_multi_cell(pdf, 0, 6, "No YOLO analysis available.")
     pdf.ln(4)
 
-    # EHR Data Analysis
     if ehr_summary:
-        pdf.set_font(base_font, 'B', 13)
+        safe_set_font(pdf, base_font, 'B', 13)
         pdf.set_text_color(0, 85, 160)
-        pdf.cell(0, 8, "2. EHR Data Analysis", ln=True)
+        safe_multi_cell(pdf, 0, 8, "2. EHR Data Analysis")
         pdf.set_text_color(0, 0, 0)
         pdf.ln(2)
         add_markdown_to_pdf(pdf, ehr_summary, base_font, 11)
         pdf.ln(4)
 
-    # Clinical Impression & Recommendations
-    pdf.set_font(base_font, 'B', 12)
+    if notes_summary:
+        safe_set_font(pdf, base_font, 'B', 13)
+        pdf.set_text_color(0, 85, 160)
+        safe_multi_cell(pdf, 0, 8, "3. Clinical Notes Summary")
+        pdf.set_text_color(0, 0, 0)
+        pdf.ln(2)
+        add_markdown_to_pdf(pdf, notes_summary, base_font, 11)
+        pdf.ln(4)
+
+    safe_set_font(pdf, base_font, 'B', 12)
     pdf.set_text_color(10, 60, 120)
-    pdf.cell(0, 8, "Clinical Impression & Recommendations", ln=True)
+    safe_multi_cell(pdf, 0, 8, "Clinical Impression & Recommendations")
     pdf.set_text_color(0, 0, 0)
     pdf.ln(2)
 
-    # Extract a clean summary from the first few lines of yolo_summary
     impression_text = "AI-generated impression. Correlate with clinical assessment and consult a specialist."
     if yolo_summary:
-        # Get first meaningful paragraph (skip headers and get substantive content)
-        lines = [ln.strip() for ln in yolo_summary.splitlines() if ln.strip() and not ln.strip().startswith('#')]
+        lines = [ln.strip() for ln in yolo_summary.splitlines() if ln.strip()]
         if lines:
-            # Take first 2-3 sentences as impression
             first_paragraph = lines[0]
-            if len(first_paragraph) < 100 and len(lines) > 1:
+            if len(first_paragraph) < 120 and len(lines) > 1:
                 first_paragraph += " " + lines[1]
             impression_text = first_paragraph
 
-    pdf.set_font(base_font, '', 11)
-    pdf.multi_cell(0, 6, impression_text)
+    safe_multi_cell(pdf, 0, 6, break_long_words(impression_text, max_len=100, use_zwsp=True))
     pdf.ln(6)
+    safe_set_font(pdf, base_font, "B", 11)
+    safe_multi_cell(pdf, 0, 6, "Suggested Next Steps:")
+    safe_set_font(pdf, base_font, "", 11)
+    safe_multi_cell(pdf, 0, 6, "- Specialist consultation as indicated\n- Relevant investigations (ECG, Echo, labs)\n- Lifestyle and medication review\n- Follow-up imaging where required")
 
-    pdf.set_font(base_font, "B", 11)
-    pdf.cell(0, 6, "Suggested Next Steps:", ln=True)
-    pdf.set_font(base_font, "", 11)
-    pdf.multi_cell(0, 6, "- Specialist consultation as indicated\n- Relevant investigations (ECG, Echo, labs)\n- Lifestyle and medication review\n- Follow-up imaging where required")
-
-    # Footer
     pdf.set_y(-30)
-    pdf.set_font(base_font, "I", 9)
+    safe_set_font(pdf, base_font, "I", 9)
     pdf.set_text_color(100, 100, 100)
-    pdf.cell(0, 5, "For clinical use only. Verified under HealthyScan Clinical AI System.", ln=True, align="C")
+    safe_multi_cell(pdf, 0, 5, "For clinical use only. Verified under HealthyScan Clinical AI System.")
     pdf.ln(2)
-    pdf.set_font(base_font, "", 8)
-    pdf.cell(0, 5, f"Report generated on: {datetime.now().strftime('%d %b %Y %H:%M:%S')}", ln=True, align="C")
-    pdf.set_text_color(0, 0, 0)
+    safe_set_font(pdf, base_font, "", 8)
+    safe_multi_cell(pdf, 0, 5, f"Report generated on: {datetime.now().strftime('%d %b %Y %H:%M:%S')}")
 
-    # Produce bytes robustly (handles multiple fpdf versions)
-    output = pdf.output(dest='S')
+    output = pdf.output()
     if isinstance(output, bytearray):
         return bytes(output)
     return output
@@ -414,26 +801,33 @@ def generate_pdf(yolo_summary, ehr_summary=None):
 # ------------------- Main Analysis -------------------
 yolo_summary_text = ""
 ehr_summary_text = ""
+notes_summary_text = ""
 
 if uploaded_image:
-    temp_path = "temp_image.jpg"
+    # Any change of patient or input file starts a fresh chat, so no earlier patient's Q&A is shown
+    chat_owner = (
+        patient_name,
+        uploaded_image.file_id,
+        uploaded_csv.file_id if uploaded_csv else None,
+        uploaded_clinical_notes.file_id if uploaded_clinical_notes else None,
+    )
+    if st.session_state.get("chat_owner") != chat_owner:
+        st.session_state["chat_owner"] = chat_owner
+        st.session_state["chat_history"] = []
+
+    # The X-ray stays in memory: no patient image is written to disk, and sessions cannot collide
+    img = None
     try:
-        # ensure we read from start and convert to RGB to avoid mode issues
         uploaded_image.seek(0)
         img = Image.open(uploaded_image).convert("RGB")
-        img.save(temp_path)
     except Exception as e:
-        st.error(f"Failed to save uploaded image: {e}")
-        temp_path = None
+        st.error(f"Failed to read uploaded image: {e}")
 
-    if temp_path and yolo_model:
-        # Use columns for compact layout display
+    if img is not None and yolo_model:
         col1, col2 = st.columns([1, 1])
-
-        # ---------------- YOLO Detection ----------------
         st.markdown("## 🔬 YOLO Detection Results")
         try:
-            results = yolo_model.predict(source=temp_path, conf=0.3)
+            results = yolo_model.predict(source=img, conf=YOLO_CONF)
         except Exception as e:
             st.error(f"YOLO prediction failed: {e}")
             results = None
@@ -448,14 +842,13 @@ if uploaded_image:
                     classes = result.boxes.cls.cpu().numpy().astype(int)
                     scores = result.boxes.conf.cpu().numpy()
                 except Exception:
-                    # If result boxes are in different format, try attributes directly
                     classes = getattr(result.boxes, "cls", [])
                     scores = getattr(result.boxes, "conf", [])
                 for cls, score in zip(classes, scores):
                     disease_name = yolo_model.names[int(cls)]
-                    detected_yolo[disease_name] = float(score)
+                    # keep the strongest box per class, not the last one seen
+                    detected_yolo[disease_name] = max(float(score), detected_yolo.get(disease_name, 0.0))
 
-                # Annotated Image
                 try:
                     annotated_img = result.plot()
                 except Exception:
@@ -463,20 +856,17 @@ if uploaded_image:
 
                 if annotated_img is not None:
                     with col1:
-                        st.image(annotated_img, caption="Detected Regions", use_column_width=True)
+                        st.image(annotated_img, caption="Detected Regions", use_container_width=True)
 
-                # Top Detected Disease
                 top_disease = max(detected_yolo.items(), key=lambda x: x[1])
                 disease_name, confidence = top_disease
                 st.success(f"Top Detected Disease: {disease_name} ({confidence*100:.2f}% confidence)")
 
-                # AI Summary
                 with col2:
                     st.markdown(f"#### AI Medical Analysis for {disease_name}")
                     yolo_summary_text = ai_analyzer_query(wiki_names.get(disease_name, disease_name), option)
                     st.markdown(yolo_summary_text)
 
-                # All detected diseases (Plotly visualization)
                 st.markdown("### All Detected Diseases Confidence Levels")
                 fig = go.Figure(go.Bar(
                     x=[v * 100 for v in detected_yolo.values()],
@@ -492,34 +882,79 @@ if uploaded_image:
         else:
             st.warning("YOLO model did not return any results or model failed to load.")
 
-        # ---------------- EHR Analysis ----------------
+        # EHR Analysis
         if use_ehr and uploaded_csv and ehr_model:
             st.markdown("## 🧪 Secondary Data Analysis: EHR CSV")
             try:
-                # make sure uploader buffer is read from start
+                # Preview and validate EHR structure for the user
+                uploaded_csv.seek(0)
+                ehr_df = pd.read_csv(uploaded_csv)
+                expected_cols, missing_cols, extra_cols = summarize_ehr_dataframe(ehr_model, ehr_df)
+
+                with st.expander("🔍 Preview uploaded EHR data & columns", expanded=False):
+                    st.dataframe(ehr_df.head(10))
+                    st.markdown("**Model expected features:**")
+                    st.code(", ".join(expected_cols) if expected_cols else "(No feature_names_in_ found on model)")
+
+                    if missing_cols:
+                        st.warning(
+                            "EHR scoring is skipped because these required columns are missing: "
+                            + ", ".join(missing_cols)
+                        )
+                    else:
+                        st.success("EHR file provides all expected model features.")
+
+                    if extra_cols:
+                        st.info("Extra columns in CSV (ignored by the model): " + ", ".join(extra_cols))
+
+                    # Basic vitals summary if possible
+                    numeric_intersection = [c for c in expected_cols if c in ehr_df.columns]
+                    if numeric_intersection:
+                        st.markdown("**Basic vitals summary (first row):**")
+                        st.write(ehr_df[numeric_intersection].iloc[[0]].T.rename(columns={ehr_df.index[0]: "value"}))
+
+                # Rewind for model processing
                 uploaded_csv.seek(0)
                 ehr_features = process_ehr_csv(ehr_model, uploaded_csv)
                 fusion_results, _, _, _ = multimodal_predict(
-                    yolo_model, ehr_model, temp_path, ehr_features, alpha_weight
+                    yolo_model, ehr_model, img, ehr_features, alpha_weight
                 )
                 if fusion_results:
-                    ehr_summary_text = "\n".join([f"{k}: {v:.4f}" for k, v in fusion_results.items()])
+                    # Not a probability: a weighted mix of a YOLO detection score and an EHR model
+                    # trained on synthetic data. Say so wherever it is shown (screen and PDF).
+                    ehr_summary_text = (
+                        f"Combined demo score per finding (X-ray weight {alpha_weight:.2f}, "
+                        f"EHR weight {1 - alpha_weight:.2f}). Not a probability or a diagnosis; "
+                        "the EHR model is trained on synthetic data.\n\n"
+                        + "\n".join([f"- {k}: {v:.3f}" for k, v in fusion_results.items()])
+                    )
+                    ehr_summary_text = break_long_words(ehr_summary_text, max_len=120, use_zwsp=True)
                     st.markdown(ehr_summary_text)
             except Exception as e:
                 st.error(f"EHR processing error: {e}")
 
-        # remove temp image safely
-        try:
-            if temp_path and os.path.exists(temp_path):
-                os.remove(temp_path)
-        except Exception:
-            pass
-
-        # ---------------- Download PDF ----------------
-        if yolo_summary_text or ehr_summary_text:
+        # Clinical Notes
+        if use_clinical_notes and uploaded_clinical_notes:
+            st.markdown("## 📝 Secondary Data Analysis: Clinical Notes")
             try:
-                pdf_file = generate_pdf(yolo_summary_text, ehr_summary_text)
-                # ensure it's bytes before passing to streamlit
+                uploaded_clinical_notes.seek(0)
+                if uploaded_clinical_notes.type == "application/pdf":
+                    notes_text = extract_text_from_pdf(uploaded_clinical_notes)
+                    preview = notes_text[:4000]
+                else:
+                    uploaded_clinical_notes.seek(0)
+                    df = pd.read_csv(uploaded_clinical_notes)
+                    preview = safe_text_preview_from_df(df, max_rows=20, max_cols=8, max_chars=4000)
+                preview = re.sub(r'\s+', ' ', preview).strip()
+                notes_summary_text = ai_analyzer_query(preview, option)
+                st.markdown(notes_summary_text)
+            except Exception as e:
+                st.error(f"Clinical notes processing error: {e}")
+
+
+        if yolo_summary_text or ehr_summary_text or notes_summary_text:
+            try:
+                pdf_file = generate_pdf(yolo_summary_text, ehr_summary_text, notes_summary_text)
                 if isinstance(pdf_file, (bytearray,)):
                     pdf_file = bytes(pdf_file)
                 st.download_button(
@@ -530,6 +965,61 @@ if uploaded_image:
                 )
             except Exception as e:
                 st.error(f"Failed to generate PDF: {e}")
+        # Optional follow-up chat with HealthyScan AI
+        if yolo_summary_text or ehr_summary_text or notes_summary_text:
+            st.markdown("---")
+            st.markdown("## 💬 Ask HealthyScan AI a question")
+            st.markdown(
+                "Use this chat to ask follow-up questions about the findings, "
+                "possible treatments, lifestyle tips, or clarifications in your selected language."
+            )
+
+            if "chat_history" not in st.session_state:
+                st.session_state["chat_history"] = []
+
+            # Show prior messages
+            for role, msg in st.session_state["chat_history"]:
+                if role == "user":
+                    with st.chat_message("user"):
+                        st.markdown(msg)
+                else:
+                    with st.chat_message("assistant"):
+                        st.markdown(msg)
+
+            user_q = st.chat_input("Ask HealthyScan AI about these results…")
+            if user_q:
+                st.session_state["chat_history"].append(("user", user_q))
+                with st.chat_message("user"):
+                    st.markdown(user_q)
+
+                # Build a compact context summary for the LLM
+                context_pieces = []
+                if yolo_summary_text:
+                    context_pieces.append("YOLO summary: " + yolo_summary_text[:1500])
+                if ehr_summary_text:
+                    context_pieces.append("EHR risk summary: " + ehr_summary_text[:1500])
+                if notes_summary_text:
+                    context_pieces.append("Clinical notes summary: " + notes_summary_text[:1500])
+                context_block = "\n\n".join(context_pieces)
+
+                followup_prompt = (
+                    f"You are a senior clinician explaining results to a patient in {option}. "
+                    f"Here is a brief context from automated analysis (X-ray, EHR, notes):\n{context_block}\n\n"
+                    f"Now the patient asks: {user_q}.\n"
+                    "Answer clearly, in patient-friendly language, and avoid making final diagnoses."
+                )
+
+                try:
+                    if gemini_model is None:
+                        raise RuntimeError("Gemini model not initialised.")
+                    reply_obj = gemini_model.generate_content(followup_prompt)
+                    reply_text = reply_obj.text if hasattr(reply_obj, "text") else str(reply_obj)
+                except Exception as e:
+                    reply_text = format_ai_error(e)
+
+                st.session_state["chat_history"].append(("assistant", reply_text))
+                with st.chat_message("assistant"):
+                    st.markdown(reply_text)
     else:
         if not yolo_model:
             st.error("YOLO model not available. Please check model path and load.")
