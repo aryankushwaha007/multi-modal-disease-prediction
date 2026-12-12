@@ -14,7 +14,9 @@ try:
 except ImportError:
     genai = None
     GEMINI_AVAILABLE = False
-from multimodal_model import load_yolo_model, load_ehr_model, multimodal_predict, process_ehr_csv, YOLO_CONF
+from multimodal_model import load_yolo_model, load_ehr_model, multimodal_predict, predict_ehr, process_ehr_csv, YOLO_CONF
+from ui_charts import build_comparison_rows, comparison_figure, xray_only_figure
+import html
 import pandas as pd
 from pathlib import Path
 import PyPDF2
@@ -36,12 +38,38 @@ APP_DIR = Path(__file__).resolve().parent
 
 st.set_page_config(page_title="HealthyScan: AI-Powered Diagnosis", layout="wide")
 
+# Theme colours live in .streamlit/config.toml; these tokens cover only the custom header and note
+# (values and contrast ratios: docs/ui-direction.md). Selectors use Streamlit 1.40 data-testids.
 st.markdown("""
     <style>
-    .css-1d391kg {padding-top: 1rem !important;}
-    .css-1outpf7 {padding-bottom: 1rem !important;}
-    .block-container {padding: 0.5rem 1rem;}
-    .stMarkdown, .stImage {margin-bottom: 0.5rem;}
+    :root {
+        --hs-ink: #14232C;
+        --hs-ink-muted: #4A5E6A;
+        --hs-accent: #1F5F7A;
+        --hs-line: #D3DEE4;
+        --hs-caution-bg: #FFF6E5;
+        --hs-caution-ink: #7A4A00;
+        --hs-caution-line: #B26A00;
+    }
+    [data-testid="stMainBlockContainer"] { padding-top: 2.5rem; padding-bottom: 4rem; max-width: 1400px; }
+    .hs-wordmark { font-size: 1.35rem; font-weight: 700; color: var(--hs-accent); letter-spacing: -0.01em; margin: 0; }
+    .hs-wordmark-sub { color: var(--hs-ink-muted); font-size: 0.9rem; margin: 0.1rem 0 0; }
+    .hs-case { display: flex; flex-wrap: wrap; gap: 0.5rem 2.5rem; margin: 1.25rem 0 0; padding: 0.75rem 0 0;
+               border-top: 2px solid var(--hs-accent); }
+    .hs-case div { min-width: 8rem; }
+    .hs-case dt { color: var(--hs-ink-muted); font-size: 0.85rem; margin: 0; }
+    .hs-case dd { color: var(--hs-ink); font-size: 1.05rem; font-weight: 600; margin: 0; overflow-wrap: anywhere; }
+    .hs-case dd.hs-empty { color: var(--hs-ink-muted); font-weight: 400; font-style: italic; }
+    .hs-note { background: var(--hs-caution-bg); color: var(--hs-caution-ink); border: 1px solid var(--hs-caution-line);
+               border-radius: 4px; padding: 0.75rem 1rem; margin: 1.25rem 0 0.5rem; font-size: 0.95rem; line-height: 1.5; }
+    .hs-note strong { color: var(--hs-caution-ink); }
+    [data-testid="stMetricValue"] { font-size: 1.6rem; }
+    /* Streamlit's caption grey (text at 60% opacity) is about 4.3:1 on white; use the 6.8:1 muted ink */
+    [data-testid="stCaptionContainer"], [data-testid="stImageCaption"] { color: var(--hs-ink-muted); opacity: 1; }
+    @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
+                                 transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+    }
     </style>
 """, unsafe_allow_html=True)
 
@@ -52,14 +80,16 @@ if not FPDF_AVAILABLE:
         "and ensure you don't have a local file named `fpdf.py` that shadows the package."
     )
 
-st.sidebar.image("https://www.freepnglogos.com/uploads/medicine-logo-png-1.png", width=80)
-st.sidebar.markdown("<h2 style='text-align: left;'>HealthyScan</h2>", unsafe_allow_html=True)
-st.sidebar.markdown("<h4 style='text-align: left;'>AI Medical Assistant</h4>", unsafe_allow_html=True)
-st.sidebar.markdown("---")
+# Text wordmark: no external image request
+st.sidebar.markdown(
+    "<p class='hs-wordmark'>HealthyScan</p><p class='hs-wordmark-sub'>AI medical assistant (educational demo)</p>",
+    unsafe_allow_html=True,
+)
+st.sidebar.divider()
 
 st.sidebar.header("Patient Information")
 patient_name = st.sidebar.text_input("Patient Name")
-patient_age = st.sidebar.number_input("Age", min_value=0, max_value=120, step=1)
+patient_age = st.sidebar.number_input("Age", min_value=0, max_value=120, step=1, value=None, placeholder="Not entered")
 
 case_id = ""
 if patient_name:
@@ -73,31 +103,70 @@ if patient_name:
     case_id = st.session_state["case_id"]
 
 st.sidebar.text_input("Case ID", value=case_id, disabled=True)
-st.sidebar.markdown("---")
+st.sidebar.divider()
 
-st.sidebar.header("⚙️ Options & Input Selection")
+st.sidebar.header("Analysis options")
 use_ehr = st.sidebar.checkbox("Use EHR CSV (Secondary Data)")
 use_clinical_notes = st.sidebar.checkbox("Use Clinical Notes (Secondary Data)")
-alpha_weight = st.sidebar.slider("YOLO vs Secondary Data Weight", 0.0, 1.0, 0.8)
-
-uploaded_image = st.file_uploader("Upload Medical Image (Primary)", type=["jpg", "jpeg", "png"])
-uploaded_csv = st.file_uploader("Upload EHR CSV", type=["csv"]) if use_ehr else None
-uploaded_clinical_notes = st.file_uploader("Upload Clinical Notes (CSV or PDF)", type=["csv", "pdf"]) if use_clinical_notes else None
-
-st.markdown("<h3 style='text-align: center;'>Preferred Language for AI Analysis</h3>", unsafe_allow_html=True)
-option = st.selectbox(
-    'Select language for AI explanations',
-    (
-        'English',
-        'Hindi',
-        'Nepali',
-        'Bengali',
-        'Tamil',
-        'Spanish',
-    ),
+alpha_weight = st.sidebar.slider(
+    "X-ray weight in the combined score",
+    0.0, 1.0, 0.8,
+    help="1.0 uses only the X-ray detector; 0.0 uses only the EHR model. Applies when an EHR CSV is used.",
 )
 
-with st.expander("ℹ️ How to use HealthyScan", expanded=False):
+# ---------------- Header: case strip + always-visible disclaimer ----------------
+st.title("Chest X-ray analysis")
+st.caption("Upload a chest X-ray to detect findings, optionally add a health record (EHR) and clinical notes, "
+           "then download a PDF report.")
+
+
+def _case_field(label, value):
+    value = str(value).strip() if value is not None else ""
+    if value:
+        return f"<div><dt>{html.escape(label)}</dt><dd>{html.escape(value)}</dd></div>"
+    return f"<div><dt>{html.escape(label)}</dt><dd class='hs-empty'>Not entered</dd></div>"
+
+
+st.markdown(
+    "<section aria-label='Current case'><dl class='hs-case'>"
+    + _case_field("Patient", patient_name)
+    + _case_field("Age", patient_age)
+    + _case_field("Case ID", case_id)
+    + "</dl></section>",
+    unsafe_allow_html=True,
+)
+st.markdown(
+    "<div class='hs-note' role='note'><strong>Educational demo, not a diagnosis.</strong> "
+    "Findings come from an experimental X-ray detector and an EHR model trained on synthetic (made-up) data. "
+    "Do not use these results for medical decisions; a qualified clinician must review any real case.</div>",
+    unsafe_allow_html=True,
+)
+
+# ---------------- Inputs ----------------
+st.header("Inputs")
+with st.container(border=True):
+    in_col1, in_col2 = st.columns([3, 2], gap="large")
+    with in_col1:
+        uploaded_image = st.file_uploader("Upload Medical Image (Primary)", type=["jpg", "jpeg", "png"],
+                                          help="Chest X-ray as JPG or PNG. The image stays in memory and is not saved.")
+        uploaded_csv = st.file_uploader("Upload EHR CSV", type=["csv"]) if use_ehr else None
+        uploaded_clinical_notes = st.file_uploader("Upload Clinical Notes (CSV or PDF)", type=["csv", "pdf"]) if use_clinical_notes else None
+    with in_col2:
+        option = st.selectbox(
+            'Language for AI explanations',
+            (
+                'English',
+                'Hindi',
+                'Nepali',
+                'Bengali',
+                'Tamil',
+                'Spanish',
+            ),
+        )
+        if not use_ehr and not use_clinical_notes:
+            st.caption("To add a health record or clinical notes, turn them on under Analysis options in the sidebar.")
+
+with st.expander("How to use HealthyScan", expanded=False):
     st.markdown(
         "1. **Enter patient details** in the sidebar (name, age).\n"
         "2. **Upload a chest X-ray** image as the primary input.\n"
@@ -803,6 +872,15 @@ yolo_summary_text = ""
 ehr_summary_text = ""
 notes_summary_text = ""
 
+
+def show_ai_text(text):
+    """AI text card body; says plainly when Gemini is not configured instead of showing it as a result."""
+    if gemini_model is None:
+        st.info(text)
+    else:
+        st.markdown(text)
+
+
 if uploaded_image:
     # Any change of patient or input file starts a fresh chat, so no earlier patient's Q&A is shown
     chat_owner = (
@@ -821,19 +899,20 @@ if uploaded_image:
         uploaded_image.seek(0)
         img = Image.open(uploaded_image).convert("RGB")
     except Exception as e:
-        st.error(f"Failed to read uploaded image: {e}")
+        st.error(f"This image could not be opened ({e}). Upload a JPG or PNG chest X-ray.")
 
     if img is not None and yolo_model:
-        col1, col2 = st.columns([1, 1])
-        st.markdown("## 🔬 YOLO Detection Results")
+        st.header("X-ray findings")
         try:
             results = yolo_model.predict(source=img, conf=YOLO_CONF)
         except Exception as e:
-            st.error(f"YOLO prediction failed: {e}")
+            st.error(f"The X-ray detector failed on this image: {e}. Try another JPG or PNG chest X-ray.")
             results = None
 
         detected_yolo = {}
         annotated_img = None
+        xray_chart_slot = None
+        comparison_shown = False
 
         if results:
             result = results[0]
@@ -854,44 +933,71 @@ if uploaded_image:
                 except Exception:
                     annotated_img = None
 
-                if annotated_img is not None:
-                    with col1:
-                        st.image(annotated_img, caption="Detected Regions", use_container_width=True)
-
                 top_disease = max(detected_yolo.items(), key=lambda x: x[1])
                 disease_name, confidence = top_disease
-                st.success(f"Top Detected Disease: {disease_name} ({confidence*100:.2f}% confidence)")
+
+                # Text alternative for the annotated image: every finding with its confidence
+                regions_caption = "Detected regions: " + ", ".join(
+                    f"{k} {v*100:.1f}%" for k, v in sorted(detected_yolo.items(), key=lambda kv: kv[1], reverse=True)
+                )
+
+                col1, col2 = st.columns([1, 1], gap="large")
+                with col1:
+                    with st.container(border=True):
+                        if annotated_img is not None:
+                            # result.plot() returns BGR; channels="BGR" keeps the original colours
+                            st.image(annotated_img, caption=regions_caption, channels="BGR",
+                                     use_container_width=True)
+                        else:
+                            st.image(img, caption=regions_caption, use_container_width=True)
+                        m1, m2 = st.columns([3, 2])
+                        with m1:
+                            # Full name as text: st.metric truncates long values
+                            st.caption("Top X-ray finding")
+                            st.markdown(f"**{wiki_names.get(disease_name, disease_name)}** ({disease_name})")
+                        m2.metric("Detector confidence", f"{confidence*100:.1f}%")
 
                 with col2:
-                    st.markdown(f"#### AI Medical Analysis for {disease_name}")
-                    yolo_summary_text = ai_analyzer_query(wiki_names.get(disease_name, disease_name), option)
-                    st.markdown(yolo_summary_text)
+                    with st.container(border=True):
+                        st.markdown(f"#### AI explanation: {wiki_names.get(disease_name, disease_name)}")
+                        with st.spinner("Writing the AI explanation..."):
+                            yolo_summary_text = ai_analyzer_query(wiki_names.get(disease_name, disease_name), option)
+                        show_ai_text(yolo_summary_text)
 
-                st.markdown("### All Detected Diseases Confidence Levels")
-                fig = go.Figure(go.Bar(
-                    x=[v * 100 for v in detected_yolo.values()],
-                    y=list(detected_yolo.keys()),
-                    orientation='h',
-                    text=[f"{v * 100:.2f}%" for v in detected_yolo.values()],
-                    textposition='auto'
-                ))
-                fig.update_layout(title="YOLO Detection Confidence (%)", yaxis={'autorange': 'reversed'})
-                st.plotly_chart(fig, use_container_width=True)
+                # Filled after the EHR step unless the X-ray vs EHR comparison chart replaces it
+                xray_chart_slot = st.empty()
             else:
-                st.info("No disease detected in the image.")
+                with st.container(border=True):
+                    st.image(img, caption="Uploaded X-ray", width=360)
+                    st.info(
+                        f"No finding reached the {YOLO_CONF*100:.0f}% detection threshold on this image. "
+                        "Check that it is a front-view chest X-ray, or try a clearer image."
+                    )
         else:
-            st.warning("YOLO model did not return any results or model failed to load.")
+            st.warning("The X-ray detector returned no result for this image. Try uploading it again.")
 
         # EHR Analysis
+        if use_ehr:
+            st.header("Health record (EHR)")
+            if not ehr_model:
+                st.error("The EHR model could not be loaded, so the health record is not scored. "
+                         "Check that ehr_risk_prediction_model.pkl is in the app folder.")
+            elif not uploaded_csv:
+                st.info("Upload an EHR CSV under Inputs to add the health record to the combined score.")
         if use_ehr and uploaded_csv and ehr_model:
-            st.markdown("## 🧪 Secondary Data Analysis: EHR CSV")
+            ehr_df = None
             try:
                 # Preview and validate EHR structure for the user
                 uploaded_csv.seek(0)
                 ehr_df = pd.read_csv(uploaded_csv)
+            except Exception as e:
+                st.error(f"This EHR file could not be read as a CSV ({e}). "
+                         "Export it again as comma-separated values with a header row.")
+
+            if ehr_df is not None:
                 expected_cols, missing_cols, extra_cols = summarize_ehr_dataframe(ehr_model, ehr_df)
 
-                with st.expander("🔍 Preview uploaded EHR data & columns", expanded=False):
+                with st.expander("Preview uploaded EHR data and columns", expanded=False):
                     st.dataframe(ehr_df.head(10))
                     st.markdown("**Model expected features:**")
                     st.code(", ".join(expected_cols) if expected_cols else "(No feature_names_in_ found on model)")
@@ -909,70 +1015,141 @@ if uploaded_image:
 
                     # Basic vitals summary if possible
                     numeric_intersection = [c for c in expected_cols if c in ehr_df.columns]
-                    if numeric_intersection:
+                    if numeric_intersection and not ehr_df.empty:
                         st.markdown("**Basic vitals summary (first row):**")
                         st.write(ehr_df[numeric_intersection].iloc[[0]].T.rename(columns={ehr_df.index[0]: "value"}))
 
                 # Rewind for model processing
-                uploaded_csv.seek(0)
-                ehr_features = process_ehr_csv(ehr_model, uploaded_csv)
-                fusion_results, _, _, _ = multimodal_predict(
-                    yolo_model, ehr_model, img, ehr_features, alpha_weight
-                )
+                ehr_features = None
+                try:
+                    uploaded_csv.seek(0)
+                    ehr_features = process_ehr_csv(ehr_model, uploaded_csv)
+                except ValueError as e:
+                    st.error(
+                        f"This EHR file can't be scored. {e}.\n\n"
+                        "To fix it: give every required column a numeric value in the first patient row "
+                        "(the full list is under *Model expected features* in the preview above), then upload the file again."
+                    )
+                except Exception as e:
+                    # e.g. a model without feature_names_in_: report it and keep the rest of the page working
+                    st.error(f"EHR processing error: {e}")
+
+                fusion_results, rows = None, []
+                if ehr_features is not None:
+                    try:
+                        fusion_results, _, _, _ = multimodal_predict(
+                            yolo_model, ehr_model, img, ehr_features, alpha_weight
+                        )
+                        ehr_probs = predict_ehr(ehr_model, ehr_features)
+                        if fusion_results:
+                            rows = build_comparison_rows(
+                                list(ehr_model.classes_), detected_yolo, ehr_probs, fusion_results, wiki_names
+                            )
+                    except Exception as e:
+                        fusion_results, rows = None, []
+                        st.error(f"EHR scoring failed: {e}")
+
                 if fusion_results:
                     # Not a probability: a weighted mix of a YOLO detection score and an EHR model
                     # trained on synthetic data. Say so wherever it is shown (screen and PDF).
-                    ehr_summary_text = (
+                    ehr_intro = (
                         f"Combined demo score per finding (X-ray weight {alpha_weight:.2f}, "
                         f"EHR weight {1 - alpha_weight:.2f}). Not a probability or a diagnosis; "
-                        "the EHR model is trained on synthetic data.\n\n"
+                        "the EHR model is trained on synthetic data."
+                    )
+                    ehr_summary_text = (
+                        ehr_intro + "\n\n"
                         + "\n".join([f"- {k}: {v:.3f}" for k, v in fusion_results.items()])
                     )
                     ehr_summary_text = break_long_words(ehr_summary_text, max_len=120, use_zwsp=True)
-                    st.markdown(ehr_summary_text)
-            except Exception as e:
-                st.error(f"EHR processing error: {e}")
+
+                if rows:
+                    top = rows[0]
+                    with st.container(border=True):
+                        k1, k2, k3 = st.columns([2, 1, 1])
+                        with k1:
+                            # Full name as text: st.metric truncates long values
+                            st.caption("Highest combined score")
+                            st.markdown(f"**{top['finding']}**")
+                        k2.metric("Combined demo score", f"{top['combined']:.1f} / 100")
+                        k3.metric("X-ray / EHR weight", f"{alpha_weight:.2f} / {1 - alpha_weight:.2f}")
+
+                        st.markdown("#### X-ray score, EHR probability and combined demo score per finding (0-100)")
+                        st.plotly_chart(comparison_figure(rows), use_container_width=True,
+                                        config={"displayModeBar": False})
+                        st.caption(ehr_intro + " An X-ray score of 0 means the detector found nothing above "
+                                   f"the {YOLO_CONF*100:.0f}% threshold for that finding. "
+                                   "Same values in the table below.")
+                        # st.table renders a real <table>: the accessible alternative to the chart
+                        st.table(
+                            pd.DataFrame([{
+                                "Finding": r["finding"],
+                                "X-ray score": f"{r['xray']:.1f}",
+                                "EHR probability": f"{r['ehr']:.1f}",
+                                "Combined demo score": f"{r['combined']:.1f}",
+                            } for r in rows]).set_index("Finding")
+                        )
+                    comparison_shown = True
+
+        if xray_chart_slot is not None and not comparison_shown:
+            with xray_chart_slot.container(border=True):
+                st.markdown("#### X-ray detector confidence per finding (0-100)")
+                st.plotly_chart(xray_only_figure(detected_yolo, wiki_names), use_container_width=True,
+                                config={"displayModeBar": False})
+                st.caption(f"Only findings above the {YOLO_CONF*100:.0f}% detection threshold are shown; "
+                           "the strongest box counts for each finding.")
 
         # Clinical Notes
+        if use_clinical_notes:
+            st.header("Clinical notes")
+            if not uploaded_clinical_notes:
+                st.info("Upload clinical notes (CSV or PDF) under Inputs to add an AI summary of them.")
         if use_clinical_notes and uploaded_clinical_notes:
-            st.markdown("## 📝 Secondary Data Analysis: Clinical Notes")
-            try:
-                uploaded_clinical_notes.seek(0)
-                if uploaded_clinical_notes.type == "application/pdf":
-                    notes_text = extract_text_from_pdf(uploaded_clinical_notes)
-                    preview = notes_text[:4000]
-                else:
+            with st.container(border=True):
+                try:
                     uploaded_clinical_notes.seek(0)
-                    df = pd.read_csv(uploaded_clinical_notes)
-                    preview = safe_text_preview_from_df(df, max_rows=20, max_cols=8, max_chars=4000)
-                preview = re.sub(r'\s+', ' ', preview).strip()
-                notes_summary_text = ai_analyzer_query(preview, option)
-                st.markdown(notes_summary_text)
-            except Exception as e:
-                st.error(f"Clinical notes processing error: {e}")
+                    if uploaded_clinical_notes.type == "application/pdf":
+                        notes_text = extract_text_from_pdf(uploaded_clinical_notes)
+                        preview = notes_text[:4000]
+                    else:
+                        uploaded_clinical_notes.seek(0)
+                        df = pd.read_csv(uploaded_clinical_notes)
+                        preview = safe_text_preview_from_df(df, max_rows=20, max_cols=8, max_chars=4000)
+                    preview = re.sub(r'\s+', ' ', preview).strip()
+                    with st.spinner("Summarising the clinical notes..."):
+                        notes_summary_text = ai_analyzer_query(preview, option)
+                    show_ai_text(notes_summary_text)
+                except Exception as e:
+                    st.error(f"The clinical notes could not be read ({e}). Upload a text-based PDF or a CSV with a header row.")
 
 
         if yolo_summary_text or ehr_summary_text or notes_summary_text:
-            try:
-                pdf_file = generate_pdf(yolo_summary_text, ehr_summary_text, notes_summary_text)
-                if isinstance(pdf_file, (bytearray,)):
-                    pdf_file = bytes(pdf_file)
-                st.download_button(
-                    label="📄 Download Full Medical Report as PDF",
-                    data=pdf_file,
-                    file_name="HealthyScan_Medical_Report.pdf",
-                    mime="application/pdf"
-                )
-            except Exception as e:
-                st.error(f"Failed to generate PDF: {e}")
+            st.header("Report")
+            with st.container(border=True):
+                try:
+                    pdf_file = generate_pdf(yolo_summary_text, ehr_summary_text, notes_summary_text)
+                    if isinstance(pdf_file, (bytearray,)):
+                        pdf_file = bytes(pdf_file)
+                    st.download_button(
+                        label="Download full report (PDF)",
+                        data=pdf_file,
+                        file_name="HealthyScan_Medical_Report.pdf",
+                        mime="application/pdf",
+                        type="primary",
+                    )
+                    st.caption("The PDF includes the X-ray findings, EHR scores and notes summary shown above. "
+                               "It is a demo report, not a medical record.")
+                except Exception as e:
+                    st.error(f"Failed to generate PDF: {e}")
         # Optional follow-up chat with HealthyScan AI
         if yolo_summary_text or ehr_summary_text or notes_summary_text:
-            st.markdown("---")
-            st.markdown("## 💬 Ask HealthyScan AI a question")
-            st.markdown(
-                "Use this chat to ask follow-up questions about the findings, "
-                "possible treatments, lifestyle tips, or clarifications in your selected language."
+            st.header("Ask a follow-up question")
+            st.caption(
+                "Ask about the findings, possible treatments, lifestyle tips, or anything unclear, "
+                "in your selected language. Answers are AI-generated and not medical advice."
             )
+            if gemini_model is None:
+                st.info("The chat needs the Gemini AI service. Set GOOGLE_API_KEY in .env and restart the app to use it.")
 
             if "chat_history" not in st.session_state:
                 st.session_state["chat_history"] = []
@@ -1020,8 +1197,18 @@ if uploaded_image:
                 st.session_state["chat_history"].append(("assistant", reply_text))
                 with st.chat_message("assistant"):
                     st.markdown(reply_text)
-    else:
-        if not yolo_model:
-            st.error("YOLO model not available. Please check model path and load.")
+    elif img is not None:
+        st.error(
+            "The X-ray detector model is not available, so the image can't be analysed. "
+            "Check that yolo_medical.pt is in the app folder and restart the app."
+        )
 else:
-    st.info("Upload a medical image to start YOLO detection.")
+    with st.container(border=True):
+        st.markdown("#### No X-ray uploaded yet")
+        st.markdown(
+            "Upload a chest X-ray (JPG or PNG) under Inputs to start. HealthyScan marks the regions it detects, "
+            "explains the top finding, and, if you turn them on, scores a health record (EHR CSV) and "
+            "summarises clinical notes."
+        )
+        if not yolo_model:
+            st.error("The X-ray detector model is not loaded. Check that yolo_medical.pt is in the app folder.")

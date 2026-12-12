@@ -5,7 +5,8 @@ Search this file by module before designing, answering or asking. One row per ow
 ## Open owner asks
 | Ask | First asked | Times asked | State | PR |
 |---|---|---|---|---|
-| Fix the bugs from the 12-Dec bug report | 12-Dec-2026 | 1 | BUG-1, 2, 3, 6, 7, 8, 9, 11 fixed and reviewed; 4, 5, 10, 12 open | not committed |
+| Fix the bugs from the 12-Dec bug report | 12-Dec-2026 | 1 | BUG-1, 2, 3, 6, 7, 8, 9, 11 fixed and reviewed; 4, 5, 10, 12 open | #1 (merged 12-Dec) |
+| Update the UI | 12-Dec-2026 | 1 | in progress on feat/ui-refresh | - |
 
 ## Open questions (need the owner)
 | ID | Date | Module | Question | Options |
@@ -20,3 +21,5 @@ Search this file by module before designing, answering or asking. One row per ow
 | D-2 | 12-Dec-2026 | scope | Which bugs in this pass? | BUG-1 plus the quick, safe fixes | done | owner, chat 12-Dec |
 | D-3 | 12-Dec-2026 | EHR input | Missing EHR columns were zero-filled (scored as "normal") | Refuse the CSV with a clear error (technical, by standard) | done | merge-gate review |
 | D-4 | 12-Dec-2026 | privacy | Uploaded X-ray was written to a shared temp file | Keep the image in memory only (technical, by standard) | done | merge-gate review |
+| D-5 | 12-Dec-2026 | UI | Scope of "update the UI"? | Polish + show new results: keep Streamlit and page flow; theme, result cards, X-ray vs EHR vs combined chart, clear error/empty states, stronger demo disclaimer | in progress | owner, chat 12-Dec |
+| D-6 | 12-Dec-2026 | git | Where does UI work go? | New branch feat/ui-refresh on top of fix/ehr-yolo-fusion; merge after PR #1 | in progress | owner, chat 12-Dec |

@@ -16,3 +16,4 @@ note.txt
 *.bak.pkl
 .venv/
 .pytest_cache/
+.playwright-mcp/
